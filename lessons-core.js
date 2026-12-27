@@ -261,7 +261,7 @@ NL.F = (p, n, c, o) => ({ p, n, c, ...o });
   });
 
   add({
-    id: 'nat', track: 'ccnp', t: 'NAT 與 PAT', min: 9, exam: 'ENCOR 3.3',
+    id: 'nat', track: 'ccnp', t: 'NAT 與 PAT', min: 9, exam: 'CCNA v2.0：4.3／ENCOR 3.3', lab: 'nat',
     hook: '全公司共用一支對外電話號碼，靠分機號碼分辨是誰打的。PAT 就是用連接埠當分機。',
     scene: {
       nodes: { a: ['pc', -6.6, -2.6, 'A\n10.1.10.5'], b: ['pc', -6.6, 2.6, 'B\n10.1.10.6'], r: ['router', -1, 0, 'R1\n外部 203.0.113.2'], net: ['cloud', 3.4, 0, '網際網路'], s: ['server', 7.2, 0, '網站\n198.51.100.80'] },

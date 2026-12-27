@@ -186,7 +186,7 @@
   });
 
   add({
-    id: 'cxsec', track: 'asw', t: 'AOS-CX 接入安全與加固', min: 11, exam: 'HPE7-A01：Security 9%', lab: 'cxsec',
+    id: 'cxsec', track: 'asw', t: 'AOS-CX 接入安全與加固', min: 11, exam: 'HPE7-A01：Security', lab: 'cxsec',
     hook: '新房子不會只裝大門鎖。窗戶、後門、對講機都要檢查一遍。交換器上線前也要走一次加固清單。',
     scene: {
       nodes: { u: ['pc', -6.6, -2.8, '員工'], h: ['laptop', -6.6, 0.8, '私接設備'], l: ['switch', -6.6, 4.2, '接錯的小交換器'], sw: ['cx', -0.8, 0.8, 'CX 6300'], c: ['cx', 4.2, 0.8, '核心'], m: ['server', 7.8, -2.6, '管理網路'] },
@@ -206,7 +206,7 @@
   });
 
   add({
-    id: 'cxops', track: 'asw', t: 'AOS-CX 維運：Checkpoint、NAE、REST、Central', min: 11, exam: 'HPE7-A01：Managing 6%',
+    id: 'cxops', track: 'asw', t: 'AOS-CX 維運：Checkpoint、NAE、REST、Central', min: 11, exam: 'HPE7-A01：Managing',
     hook: '打電動前先存檔，輸了可以重來。CX 每次改設定都能自動存檔，還有小助手 24 小時幫你盯著看。',
     scene: {
       nodes: { c: ['cloud', 0, -4, 'HPE Aruba\nNetworking Central'], sw: ['cx', 0, 0.4, 'CX 交換器'], me: ['laptop', -6, 0.4, '你'], n: ['brain', 5.6, 0.4, 'NAE 代理程式\n在交換器內'], s: ['server', 0, 4.6, '舊韌體／新韌體'] },

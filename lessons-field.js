@@ -131,7 +131,7 @@
 
   /* ================= Aruba 有線 ================= */
   add({
-    id: 'cxroute', track: 'asw', t: 'AOS-CX 進階路由：VRF、BGP、PBR、BFD', min: 13, exam: 'HPE7-A01：Routing 13%／HPE7-A08',
+    id: 'cxroute', track: 'asw', t: 'AOS-CX 進階路由：VRF、BGP、PBR、BFD', min: 13, exam: 'HPE7-A01：Routing／HPE7-A08',
     hook: '同一條高速公路，公務車、訪客車、工程車走不同匝道，互相看不到彼此。這就是 VRF；指定某些車走特定出口，就是 PBR。',
     scene: {
       nodes: { e: ['pc', -7, -2.6, '員工\n10.1.10.0/24'], g: ['laptop', -7, 2.8, '訪客\n10.1.20.0/24'], s: ['cx', -2.2, 0, 'CX 8360'], f: ['fw', 2.8, -2.8, '防火牆'], p: ['router', 2.8, 2.8, 'ISP-B'], n: ['cloud', 7, 0, '網際網路'] },
@@ -151,7 +151,7 @@
   });
 
   add({
-    id: 'cxqos', track: 'asw', t: 'AOS-CX 的 QoS 與群播', min: 12, exam: 'HPE7-A01：Performance 7%、Switching 14%',
+    id: 'cxqos', track: 'asw', t: 'AOS-CX 的 QoS 與群播', min: 12, exam: 'HPE7-A01：Performance、Switching',
     hook: '機場把旅客分成 8 條隊伍：機組員專用道永遠先走，其他隊伍依比例輪流放行。這就是佇列與排程。',
     scene: {
       nodes: { v: ['phone', -6.8, -3, 'IP 電話\nDSCP 46'], d: ['pc', -6.8, 0.4, '電腦'], c: ['server', -6.8, 3.8, '影像來源'], s: ['cx', -1.4, 0.4, 'CX 交換器'], q: ['bar', 3, 0.4, '8 條佇列', { arg: [2.2, 'b'], scale: 0.9 }], r: ['core', 7, -2.2, '上行'], t: ['pc', 7, 3, '群播接收者'] },
@@ -172,7 +172,7 @@
 
   /* ================= Aruba 無線與管理 ================= */
   add({
-    id: 'cppm', track: 'awl', t: 'ClearPass 實戰：服務、角色對應與執行', min: 13, exam: 'HPE7-A01：AAA 8%、Security 9%',
+    id: 'cppm', track: 'awl', t: 'ClearPass 實戰：服務、角色對應與執行', min: 13, exam: 'HPE7-A01：AAA、Security',
     hook: '醫院掛號：先看你掛哪一科（服務），再確認身分（驗證），查病歷決定你是初診還是複診（角色），最後指引你去哪個診間（執行）。',
     scene: {
       nodes: { u: ['laptop', -7.4, 0, '使用者'], n: ['cx', -3.6, 0, '交換器／AP'], c: ['brain', 0.8, 0, 'ClearPass'], a: ['server', 5.4, -3, 'Active Directory'], e: ['server', 5.4, 0.4, '端點資料庫'], g: ['server', 5.4, 3.8, 'OnGuard\n健康檢查'] },

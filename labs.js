@@ -290,6 +290,68 @@ window.NL = window.NL || {};
         ['沒有使用靜態路由，且 R3 的 ACL 仍套用在介面上', n => ['R1', 'R2', 'R3'].every(r => !n.dev[r].lines('').some(l => l.startsWith('ip route'))) && n.dev.R3.has(I(G + '0/1'), 'ip access-group SRV-OUT out') && n.dev.R3.lines('ip access-list extended SRV-OUT').length > 0 && n.ok('PC1', '10.1.99.10'), '在 ACL 加上允許 10.1.10.0/24，而不是拿掉 ACL。新規則要排在 deny 前面，可以先刪除再重建']
       ],
       sol: { SW1: 'enable\nconf t\ninterface g0/2\nswitchport trunk allowed vlan add 10\nend', R1: 'enable\nconf t\nrouter ospf 1\nno passive-interface g0/1\nend', R2: 'enable\nconf t\ninterface g0/0\nno ip ospf hello-interval\nend', R3: 'enable\nconf t\nno ip access-list extended SRV-OUT\nip access-list extended SRV-OUT\npermit ip 10.1.20.0 0.0.0.255 any\npermit ip 10.1.10.0 0.0.0.255 any\ndeny ip any any\nend' }
+    },
+    {
+      id: 'nat', t: 'PAT：全公司共用一個公網 IP', lv: 'CCNA', min: 15, os: 'Cisco IOS', lesson: 'nat',
+      goal: '兩個部門都要上網，但電信商不認得私有 IP。用 PAT 讓大家共用 R1 的外部位址。先 ping 一次看失敗的原因，再開始設定。',
+      devs: { R1: { kind: 'rt', ports: ports(0, 2), init: 'interface g0/0\nip address 10.1.10.1 255.255.255.0\nno shutdown\ninterface g0/1\nip address 203.0.113.2 255.255.255.252\nno shutdown\ninterface g0/2\nip address 10.1.20.1 255.255.255.0\nno shutdown' }, ISP: { kind: 'rt', ports: ports(0, 1), init: 'interface g0/0\nip address 198.51.100.1 255.255.255.0\nno shutdown\ninterface g0/1\nip address 203.0.113.1 255.255.255.252\nno shutdown' }, PC1: pc('10.1.10.5/24', '10.1.10.1'), PC2: pc('10.1.20.5/24', '10.1.20.1'), WEB: pc('198.51.100.80/24', '198.51.100.1') },
+      wires: [`R1:${G}0/0 PC1`, `R1:${G}0/2 PC2`, `R1:${G}0/1 ISP:${G}0/1`, `ISP:${G}0/0 WEB`],
+      pos: { PC1: ['pc', -6.6, -2.4], PC2: ['pc', -6.6, 2.6], R1: ['router', -2, 0], ISP: ['router', 2.6, 0], WEB: ['server', 6.8, 0] },
+      tasks: [
+        ['R1 加上往電信商的預設路由', n => n.dev.R1.has('', 'ip route 0.0.0.0 0.0.0.0 203.0.113.1'), 'ip route 0.0.0.0 0.0.0.0 203.0.113.1。加完再從 PC1 ping，看分析說卡在哪裡'],
+        ['G0/0 與 G0/2 標成 inside，G0/1 標成 outside', n => [['0', 'inside'], ['2', 'inside'], ['1', 'outside']].every(([p, s]) => n.dev.R1.val(I(G + '0/' + p), 'ip nat') === s), 'interface g0/0 → ip nat inside；interface g0/1 → ip nat outside'],
+        ['用 ACL 1 只允許 10.1.0.0/16 的來源做轉換', n => { const l = n.dev.R1.lines('').filter(x => x.startsWith('access-list 1 ')); return l.includes('access-list 1 permit 10.1.0.0 0.0.255.255') && !l.some(x => x.endsWith('permit any')); }, 'access-list 1 permit 10.1.0.0 0.0.255.255'],
+        ['啟用 PAT：轉換成 G0/1 的位址，讓多台共用', n => n.dev.R1.has('', `ip nat inside source list 1 interface ${G}0/1 overload`), 'ip nat inside source list 1 interface g0/1 overload'],
+        ['PC1 與 PC2 都能 ping 到 WEB（198.51.100.80），而且沒有在 ISP 加上私有網段的路由', n => n.ok('PC1', '198.51.100.80') && n.ok('PC2', '198.51.100.80') && !n.dev.ISP.lines('').some(l => l.startsWith('ip route 10.')), '完成後在 R1 看 show ip nat translations']
+      ],
+      sol: { R1: 'enable\nconf t\nip route 0.0.0.0 0.0.0.0 203.0.113.1\ninterface g0/0\nip nat inside\ninterface g0/2\nip nat inside\ninterface g0/1\nip nat outside\nexit\naccess-list 1 permit 10.1.0.0 0.0.255.255\nip nat inside source list 1 interface g0/1 overload\nend\nshow ip nat translations' }
+    },
+    {
+      id: 'floating', t: '浮動靜態路由：主線斷了自動換線', lv: 'CCNA', min: 14, os: 'Cisco IOS', lesson: 'route',
+      goal: '總部與分公司有兩條線。平常走 G0/1 的主線；主線斷掉時，自動改走 G0/2 的備援線。',
+      devs: { R1: { kind: 'rt', ports: ports(0, 2), init: 'interface g0/0\nip address 10.1.1.1 255.255.255.0\nno shutdown\ninterface g0/1\nip address 10.0.12.1 255.255.255.252\nno shutdown\ninterface g0/2\nip address 10.0.21.1 255.255.255.252\nno shutdown' }, R2: { kind: 'rt', ports: ports(0, 2), init: 'interface g0/0\nip address 10.2.2.1 255.255.255.0\nno shutdown\ninterface g0/1\nip address 10.0.12.2 255.255.255.252\nno shutdown\ninterface g0/2\nip address 10.0.21.2 255.255.255.252\nno shutdown' }, PC1: pc('10.1.1.10/24', '10.1.1.1'), PC2: pc('10.2.2.10/24', '10.2.2.1') },
+      wires: [`R1:${G}0/0 PC1`, `R1:${G}0/1 R2:${G}0/1`, `R1:${G}0/2 R2:${G}0/2`, `R2:${G}0/0 PC2`],
+      pos: { PC1: ['pc', -7, 0], R1: ['router', -2.6, 0], R2: ['router', 2.6, 0], PC2: ['pc', 7, 0] },
+      tasks: [
+        ['兩端都設好走主線的靜態路由', n => n.dev.R1.has('', 'ip route 10.2.2.0 255.255.255.0 10.0.12.2') && n.dev.R2.has('', 'ip route 10.1.1.0 255.255.255.0 10.0.12.1'), 'R1：ip route 10.2.2.0 255.255.255.0 10.0.12.2。R2 也要設回程'],
+        ['兩端都加上走備援線的浮動靜態路由，AD 設 200', n => n.dev.R1.has('', 'ip route 10.2.2.0 255.255.255.0 10.0.21.2 200') && n.dev.R2.has('', 'ip route 10.1.1.0 255.255.255.0 10.0.21.1 200'), 'R1：ip route 10.2.2.0 255.255.255.0 10.0.21.2 200。AD 越大越不優先'],
+        ['把 R1 的 G0/1 關閉，模擬主線中斷', n => n.dev.R1.shut(G + '0/1'), 'interface g0/1 → shutdown。關閉前先看 show ip route，關閉後再看一次'],
+        ['主線中斷時，PC1 仍可 ping 到 PC2（10.2.2.10）', n => n.dev.R1.shut(G + '0/1') && n.ok('PC1', '10.2.2.10'), '兩端都要有備援路由，少一邊就會有去無回']
+      ],
+      sol: { R1: 'enable\nconf t\nip route 10.2.2.0 255.255.255.0 10.0.12.2\nip route 10.2.2.0 255.255.255.0 10.0.21.2 200\ndo show ip route\ninterface g0/1\nshutdown\nend\nshow ip route', R2: 'enable\nconf t\nip route 10.1.1.0 255.255.255.0 10.0.12.1\nip route 10.1.1.0 255.255.255.0 10.0.21.1 200\nend' }
+    },
+    {
+      id: 'aaa', t: 'TACACS+ 登入與本機備用帳號', lv: 'CCNA', min: 14, os: 'Cisco IOS', lesson: 'mgmt',
+      goal: '管理帳號改由 TACACS+ 集中控管。伺服器沒回應時，還能用本機帳號登入。順序很重要：先建帳號，再開 AAA。',
+      devs: { SW1: { kind: 'sw', ports: ports(1, 1), init: 'hostname SW-ACCESS\nip domain name lab.example' }, PC1: pc('10.1.1.10/24', '10.1.1.1') },
+      wires: [`SW1:${G}0/1 PC1`], pos: { PC1: ['pc', -3.4, 0], SW1: ['switch', 3.4, 0] },
+      tasks: [
+        ['先建立權限 15 的本機備用帳號', n => n.dev.SW1.lines('').some(l => /^username \S+ privilege 15 secret/.test(l)), 'username rescue privilege 15 secret <練習密碼>'],
+        ['啟用 AAA，設定 TACACS+ 伺服器 10.1.99.21 與金鑰', n => { const d = n.dev.SW1, k = [...d.cfg.keys()].find(x => x.startsWith('tacacs server ')); return d.has('', 'aaa new-model') && !!k && d.val(k, 'address ipv4') === '10.1.99.21' && d.val(k, 'key') !== null; }, 'aaa new-model；tacacs server TAC1 → address ipv4 10.1.99.21 → key <練習金鑰>'],
+        ['登入先問 TACACS+，沒回應才用本機帳號', n => n.dev.SW1.has('', 'aaa authentication login default group tacacs+ local'), 'aaa authentication login default group tacacs+ local'],
+        ['執行權限也依同樣的順序，並記錄登入活動', n => n.dev.SW1.has('', 'aaa authorization exec default group tacacs+ local') && n.dev.SW1.has('', 'aaa accounting exec default start-stop group tacacs+'), 'aaa authorization exec default group tacacs+ local；aaa accounting exec default start-stop group tacacs+'],
+        ['只允許 SSHv2，並開啟 SCP 傳檔', n => { const d = n.dev.SW1; return (d.flags.rsa || 0) >= 2048 && d.val('', 'ip ssh version') === '2' && d.has('', 'ip scp server enable') && d.val('line vty 0 4', 'transport input') === 'ssh'; }, 'crypto key generate rsa modulus 2048；ip ssh version 2；ip scp server enable；line vty 0 4 → transport input ssh']
+      ],
+      sol: { SW1: 'enable\nconf t\nusername rescue privilege 15 secret Lab-Only-1\naaa new-model\ntacacs server TAC1\naddress ipv4 10.1.99.21\nkey Lab-Only-2\nexit\naaa authentication login default group tacacs+ local\naaa authorization exec default group tacacs+ local\naaa accounting exec default start-stop group tacacs+\ncrypto key generate rsa modulus 2048\nip ssh version 2\nip scp server enable\nline vty 0 4\ntransport input ssh\nend\nshow tacacs' }
+    },
+    {
+      id: 'ospfts', t: '排錯挑戰：OSPF 鄰居建不起來', lv: 'CCNP', min: 20, os: 'Cisco IOS', lesson: 'ospf',
+      goal: '三台路由器都設了 OSPF，但一個鄰居都沒有。藏了 3 個錯誤：找出來，只改錯的地方，不能用靜態路由。',
+      devs: {
+        R1: { kind: 'rt', ports: ports(0, 1), init: 'interface g0/0\nip address 10.1.1.1 255.255.255.0\nno shutdown\ninterface g0/1\nip address 10.0.12.1 255.255.255.252\nno shutdown\nrouter ospf 1\nrouter-id 1.1.1.1\npassive-interface g0/0\nnetwork 10.0.12.0 0.0.0.3 area 0\nnetwork 10.1.1.0 0.0.0.255 area 0' },
+        R2: { kind: 'rt', ports: ports(0, 1), init: 'interface g0/0\nip address 10.0.12.2 255.255.255.248\nno shutdown\ninterface g0/1\nip address 10.0.23.1 255.255.255.252\nno shutdown\nrouter ospf 1\nrouter-id 2.2.2.2\nnetwork 10.0.12.0 0.0.0.7 area 0\nnetwork 10.0.23.0 0.0.0.3 area 0' },
+        R3: { kind: 'rt', ports: ports(0, 1), init: 'interface g0/0\nip address 10.3.3.1 255.255.255.0\nno shutdown\ninterface g0/1\nip address 10.0.23.2 255.255.255.252\nno shutdown\nrouter ospf 1\nrouter-id 3.3.3.3\npassive-interface g0/0\nnetwork 10.0.23.0 0.0.0.3 area 1' },
+        PC1: pc('10.1.1.10/24', '10.1.1.1'), PC3: pc('10.3.3.10/24', '10.3.3.1')
+      },
+      wires: [`R1:${G}0/0 PC1`, `R1:${G}0/1 R2:${G}0/0`, `R2:${G}0/1 R3:${G}0/1`, `R3:${G}0/0 PC3`],
+      pos: { PC1: ['pc', -7, 2], R1: ['router', -4, -1], R2: ['router', 0, -1], R3: ['router', 4, -1], PC3: ['pc', 7, 2] },
+      tasks: [
+        ['R1 與 R2 建立鄰居', n => n.ospfAdj(n.dev.R1).some(a => a.dev === n.dev.R2), '兩端的遮罩必須相同。用 show running-config interface g0/0 比對 R1 與 R2'],
+        ['R2 與 R3 建立鄰居', n => n.ospfAdj(n.dev.R2).some(a => a.dev === n.dev.R3), '兩端的 area 必須相同。show ip protocols 會列出每個介面的 area'],
+        ['R1 學到 10.3.3.0/24', n => { n.ver = (n.ver || 0) + 1; return n.routes(n.dev.R1).some(r => r.t.startsWith('O') && NL.ip.n2ip(r.net) === '10.3.3.0' && r.len === 24); }, 'R3 有沒有把使用者網段宣告進 OSPF？'],
+        ['PC1 可以 ping 到 PC3（10.3.3.10），且沒有使用靜態路由', n => n.ok('PC1', '10.3.3.10') && ['R1', 'R2', 'R3'].every(r => !n.dev[r].lines('').some(l => l.startsWith('ip route'))), '前三項完成後就會通']
+      ],
+      sol: { R2: 'enable\nconf t\ninterface g0/0\nip address 10.0.12.2 255.255.255.252\nend', R3: 'enable\nconf t\nrouter ospf 1\nno network 10.0.23.0 0.0.0.3 area 1\nnetwork 10.0.23.0 0.0.0.3 area 0\nnetwork 10.3.3.0 0.0.0.255 area 0\nend\nshow ip ospf neighbor' }
     }
   ];
 }

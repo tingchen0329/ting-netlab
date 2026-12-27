@@ -1,5 +1,5 @@
 global.window=globalThis;const A=require('path').join(__dirname,'..','/');
-for(const f of ['lessons-core','lessons-adv','lessons-wired','lessons-wifi','lessons-field','catalog','questions','sim','labs','reference'])require(A+f+'.js');
+for(const f of ['lessons-core','lessons-adv','lessons-wired','lessons-wifi','lessons-field','lessons-ccna','catalog','questions','sim','labs','reference'])require(A+f+'.js');
 let bad=0;const T=(c,m)=>{if(!c){bad++;console.log('FAIL',m)}};
 const ids=new Set();
 for(const l of NL.lessons){T(!ids.has(l.id),'dup '+l.id);ids.add(l.id);
@@ -19,10 +19,15 @@ for(const e of NL.exams){T(Object.values(e.w).reduce((a,b)=>a+b)===100,e.id+' w'
 for(const l of NL.labs)T(ids.has(l.lesson),l.id);
 console.log('課程',NL.lessons.length,'步驟',NL.lessons.reduce((a,l)=>a+l.steps.length,0),'題目',NL.bank.length,'實驗',NL.labs.length,'名詞',NL.terms.length,'正解最長',long,'問題',bad);
 // 目錄、官方文件與考綱對照
-const K=new Set(),used=new Set(),cov=new Set();const allow=/^https:\/\/(www\.cisco\.com|learningcontent\.cisco\.com|learningnetwork\.cisco\.com|documentation\.meraki\.com|arubanetworking\.hpe\.com|certification-learning\.hpe\.com)\//;
+const K=new Set(),used=new Set(),cov=new Set();const allow=/^https:\/\/(www\.cisco\.com|learningcontent\.cisco\.com|learningnetwork\.cisco\.com|documentation\.meraki\.com|arubanetworking\.hpe\.com|certification-learning\.hpe\.com|support\.hpe\.com|www\.hpe\.com|www\.rfc-editor\.org|docs\.ansible\.com|www-api\.moda\.gov\.tw)\//;
 for(const [k,[t,u]] of Object.entries(NL.docs)){T(allow.test(u),k+' 非官方網址 '+u);K.add(k)}
 for(const l of NL.lessons){T(Array.isArray(l.src)&&l.src.length,l.id+' 沒有官方文件');for(const s of l.src||[]){T(K.has(s),l.id+' src '+s);used.add(s)}T(NL.tracks[l.track],l.id+' track')}
 for(const b of NL.blue){T(K.has(b.src),b.t);for(const[n,ids]of b.rows)for(const i of ids){T(ids.length&&NL.lessons.some(l=>l.id===i),b.t+' '+i);cov.add(i)}}
 for(const l of NL.lessons)if(!cov.has(l.id))T(0,'考綱未對應 '+l.id);
-console.log('文件',K.size,'未使用',[...K].filter(k=>!used.has(k)&&!NL.blue.some(b=>b.src===k)),'最終問題',bad);
+// 更新紀錄與產品近況：連結要存在
+for(const [d,t,x,h,s] of NL.news){T(/^\d{4}-\d\d-\d\d$/.test(d)&&t&&x&&K.has(s),'news '+t);T(['map','labs','exams','tools'].includes(h)||/^lesson-/.test(h)&&ids.has(h.slice(7)),'news link '+h)}
+for(const r of NL.gear)T(r.length===4&&K.has(r[3]),'gear '+r[0]);
+for(const r of NL.certs)T(r.length===4,'cert '+r[0]);
+const cited=new Set([...used,...NL.news.map(n=>n[4]),...NL.gear.map(g=>g[3])]);
+console.log('文件',K.size,'未使用',[...K].filter(k=>!cited.has(k)&&!NL.blue.some(b=>b.src===k)),'最終問題',bad);
 process.exitCode = bad ? 1 : 0;

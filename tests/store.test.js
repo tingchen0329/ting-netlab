@@ -2,7 +2,7 @@
 global.window = globalThis;
 const store = {}; globalThis.localStorage = { getItem: k => store[k] ?? null, setItem: (k, v) => { store[k] = v; }, removeItem: k => { delete store[k]; } };
 const assert = require('node:assert/strict'), A = require('path').join(__dirname, '..', '/');
-for (const f of ['lessons-core', 'lessons-adv', 'lessons-wired', 'lessons-wifi', 'lessons-field', 'questions', 'sim', 'labs', 'store']) require(A + f + '.js');
+for (const f of ['lessons-core', 'lessons-adv', 'lessons-wired', 'lessons-wifi', 'lessons-field', 'lessons-ccna', 'questions', 'sim', 'labs', 'store']) require(A + f + '.js');
 const S = NL.store;
 S.done('done', 'osi'); S.done('labs', 'basic'); S.answer('base-1', false);
 S.s.hist.push({ e: 'encor', s: 80, n: 20, t: Date.now() - 5 }, { e: 'encor', s: 60, n: 20, t: Date.now() - 9 }); S.save();

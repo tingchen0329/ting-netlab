@@ -35,7 +35,7 @@ window.NL = window.NL || {};
     'switchport trunk encapsulation | dot1q', 'switchport trunk native vlan | <vlan>', 'switchport trunk allowed vlan | <vlans>', 'switchport trunk allowed vlan add <vlans> |', 'switchport trunk allowed vlan remove <vlans> |', 'switchport nonegotiate |',
     'channel-group | <1-48> mode active', 'channel-group | <1-48> mode passive', 'channel-group | <1-48> mode on', 'channel-group | <1-48> mode desirable', 'channel-group | <1-48> mode auto',
     'encapsulation dot1Q | <vlan>', 'ip ospf <1-65535> area | <area>', 'ip ospf cost | <1-65535>', 'ip ospf priority | <0-255>', 'ip ospf hello-interval | <1-65535>', 'ip ospf network | point-to-point', 'ip ospf network | broadcast',
-    'standby version | <1-2>', 'standby <0-4095> ip | <ip>', 'standby <0-4095> priority | <0-255>', 'standby <0-4095> preempt |', 'ip access-group <word> in |', 'ip access-group <word> out |', 'ip helper-address <ip> |', 'spanning-tree portfast |', 'spanning-tree bpduguard | enable',
+    'standby version | <1-2>', 'standby <0-4095> ip | <ip>', 'standby <0-4095> priority | <0-255>', 'standby <0-4095> preempt |', 'ip access-group <word> in |', 'ip access-group <word> out |', 'ip helper-address <ip> |', 'ip nat | inside', 'ip nat | outside', 'spanning-tree portfast |', 'spanning-tree bpduguard | enable',
     'switchport port-security |', 'switchport port-security maximum | <1-8192>', 'switchport port-security violation | restrict', 'switchport port-security violation | shutdown', 'switchport port-security violation | protect', 'switchport port-security mac-address | sticky',
     'ip dhcp snooping trust |', 'ip dhcp snooping limit rate | <1-2048>', 'ip arp inspection trust |', 'ip verify source |', 'storm-control broadcast level | <0-100>',
     'authentication port-control | auto', 'authentication host-mode | single-host', 'authentication host-mode | multi-host', 'authentication host-mode | multi-domain', 'authentication host-mode | multi-auth', 'authentication order | dot1x mab', 'authentication priority | dot1x mab', 'authentication open |', 'authentication periodic |', 'mab |', 'dot1x pae | authenticator', 'dot1x timeout tx-period | <1-65535>', 'authentication event server dead action authorize vlan | <vlan>'
@@ -50,13 +50,14 @@ window.NL = window.NL || {};
   const SHOW = ['show running-config', 'show running-config interface <if>', 'show ip interface brief', 'show interfaces status', 'show ip route', 'show version'];
   const G = {
     ios: {
-      exec: ['enable', 'disable', 'configure terminal', 'exit', 'ping <ip>', 'ping <ip> source <if>', 'traceroute <ip>', 'write memory', 'copy running-config startup-config', 'terminal length <0-512>', ...SHOW, 'show vlan', 'show vlan brief', 'show interfaces trunk', 'show ip ospf neighbor', 'show ip protocols', 'show etherchannel summary', 'show standby brief', 'show ip bgp summary', 'show ip bgp', 'show ip access-lists', 'show ip ssh', 'show spanning-tree summary', 'show port-security', 'show ip dhcp snooping', 'show access-session'],
-      config: ['hostname | <word>', 'enable secret | <word>', 'username <word> privilege <0-15> secret | <word>', 'username <word> secret | <word>', 'ip domain name | <word>', 'ip domain-name | <word>', 'ip domain lookup |!', 'crypto key generate rsa modulus <512-4096>', 'ip ssh version | <1-2>', 'service password-encryption |', 'ip routing |', 'aaa new-model |', 'banner motd | <line>', 'spanning-tree mode | rapid-pvst', 'spanning-tree mode | pvst', 'spanning-tree mode | mst', 'spanning-tree vlan <vlans> priority | <0-61440>', 'spanning-tree vlan <vlans> root | primary', 'ip dhcp snooping |', 'ip dhcp snooping vlan | <vlans>', 'ip arp inspection vlan | <vlans>', 'aaa authentication dot1x default | group radius', 'aaa authorization network default | group radius', 'aaa accounting dot1x default | start-stop group radius', 'dot1x system-auth-control |', 'radius server <word>',
+      exec: ['enable', 'disable', 'configure terminal', 'exit', 'ping <ip>', 'ping <ip> source <if>', 'traceroute <ip>', 'write memory', 'copy running-config startup-config', 'terminal length <0-512>', ...SHOW, 'show vlan', 'show vlan brief', 'show interfaces trunk', 'show ip ospf neighbor', 'show ip protocols', 'show etherchannel summary', 'show standby brief', 'show ip bgp summary', 'show ip bgp', 'show ip access-lists', 'show ip ssh', 'show spanning-tree summary', 'show port-security', 'show ip dhcp snooping', 'show access-session', 'show ip nat translations', 'clear ip nat translation *', 'show tacacs'],
+      config: ['hostname | <word>', 'enable secret | <word>', 'username <word> privilege <0-15> secret | <word>', 'username <word> secret | <word>', 'ip domain name | <word>', 'ip domain-name | <word>', 'ip domain lookup |!', 'crypto key generate rsa modulus <512-4096>', 'ip ssh version | <1-2>', 'service password-encryption |', 'ip routing |', 'aaa new-model |', 'banner motd | <line>', 'spanning-tree mode | rapid-pvst', 'spanning-tree mode | pvst', 'spanning-tree mode | mst', 'spanning-tree vlan <vlans> priority | <0-61440>', 'spanning-tree vlan <vlans> root | primary', 'ip dhcp snooping |', 'ip dhcp snooping vlan | <vlans>', 'ip arp inspection vlan | <vlans>', 'aaa authentication dot1x default | group radius', 'aaa authorization network default | group radius', 'aaa accounting dot1x default | start-stop group radius', 'dot1x system-auth-control |', 'radius server <word>', 'tacacs server <word>', 'aaa authentication login default | group tacacs+ local', 'aaa authentication login default | local', 'aaa authorization exec default | group tacacs+ local', 'aaa authorization exec default | local', 'aaa accounting exec default | start-stop group tacacs+', 'ip scp server enable |',
+        'access-list <1-99> permit <ip> <wild> |', 'access-list <1-99> permit any |', 'access-list <1-99> deny <ip> <wild> |', 'access-list <1-99> deny any |', 'ip nat inside source list <word> interface <if> overload |', 'ip nat inside source static <ip> <ip> |',
         'ip route <ip> <mask> <ip> |', 'ip route <ip> <mask> <ip> | <1-255>', 'vlan <vlan>', 'interface <if>', 'interface range <ifrange>', 'router ospf <1-65535>', 'router bgp <1-4294967295>', 'ip access-list extended <word>', 'line vty <0-15> <0-15>', 'line console <0-0>', 'exit', 'end'],
       if: IF_IOS, vlan: ['name | <word>'],
       ospf: ['router-id | <ip>', 'network <ip> <wild> area <area> |', 'area <area> stub |', 'area <area> stub no-summary |', 'passive-interface default |', 'passive-interface <if> |!', 'default-information originate |', 'auto-cost reference-bandwidth | <1-4294967>'],
       bgp: ['bgp router-id | <ip>', 'bgp log-neighbor-changes |', 'neighbor <ip> remote-as | <1-4294967295>', 'neighbor <ip> description | <line>', 'neighbor <ip> next-hop-self |', 'network <ip> mask <mask> |'],
-      acl: [...ACE, 'remark <line> |'], line: ['login local |', 'login |', 'transport input | ssh', 'transport input | telnet', 'transport input | all', 'transport input | none', 'exec-timeout | <0-35791> <0-2147483>', 'logging synchronous |', 'password | <word>'], rad: ['address ipv4 | <ip> auth-port <1-65535> acct-port <1-65535>', 'key | <word>']
+      acl: [...ACE, 'remark <line> |'], line: ['login local |', 'login |', 'transport input | ssh', 'transport input | telnet', 'transport input | all', 'transport input | none', 'exec-timeout | <0-35791> <0-2147483>', 'logging synchronous |', 'password | <word>'], rad: ['address ipv4 | <ip> auth-port <1-65535> acct-port <1-65535>', 'key | <word>'], tac: ['address ipv4 | <ip>', 'key | <word>', 'timeout | <1-1000>', 'single-connection |']
     },
     cx: {
       exec: ['enable', 'configure terminal', 'exit', 'ping <ip>', 'traceroute <ip>', 'write memory', 'copy running-config startup-config', 'show running-config', 'show running-config interface <if>', 'show ip interface brief', 'show interface brief', 'show ip route', 'show version', 'show vlan', 'show ip ospf neighbors', 'show lacp interfaces', 'show vsf'],
@@ -76,8 +77,8 @@ window.NL = window.NL || {};
     wsite: ['ap-profile | <word>', 'flex-profile | <word>', 'local-site |!', 'description | <line>'],
     wap: ['policy-tag | <word>', 'site-tag | <word>', 'rf-tag | <word>']
   };
-  const WMODE = [[/^wlan /, 'wlan', ['security wpa wpa2', 'security wpa akm dot1x', 'shutdown']], [/^wireless profile policy /, 'wpol', ['shutdown']], [/^wireless profile flex /, 'wflex', []], [/^wireless tag policy /, 'wtag', []], [/^wireless tag site /, 'wsite', []], [/^ap /, 'wap', []], [/^radius server /, 'rad', []], [/^vsf member /, 'vsf', []]];
-  const PROMPT = { if: '-if', vlan: '-vlan', ospf: '-router', bgp: '-router', acl: '-ext-nacl', line: '-line', wlan: '-wlan', wpol: '-wireless-policy', wflex: '-wireless-flex-profile', wtag: '-policy-tag', wsite: '-site-tag', wap: '-ap-tag', rad: '-radius-server' };
+  const WMODE = [[/^wlan /, 'wlan', ['security wpa wpa2', 'security wpa akm dot1x', 'shutdown']], [/^wireless profile policy /, 'wpol', ['shutdown']], [/^wireless profile flex /, 'wflex', []], [/^wireless tag policy /, 'wtag', []], [/^wireless tag site /, 'wsite', []], [/^ap /, 'wap', []], [/^radius server /, 'rad', []], [/^tacacs server /, 'tac', []], [/^vsf member /, 'vsf', []]];
+  const PROMPT = { if: '-if', vlan: '-vlan', ospf: '-router', bgp: '-router', acl: '-ext-nacl', line: '-line', wlan: '-wlan', wpol: '-wireless-policy', wflex: '-wireless-flex-profile', wtag: '-policy-tag', wsite: '-site-tag', wap: '-ap-tag', rad: '-radius-server', tac: '-server-tacacs' };
   const ARGHELP = { ip: 'IP 位址 A.B.C.D', mask: '子網路遮罩，例如 255.255.255.0', wild: '反向遮罩，例如 0.0.0.255', cidr: 'IP／長度，例如 10.1.1.1/24', vlan: 'VLAN 1–4094', vlans: 'VLAN 清單，例如 10,20 或 10-20', word: '名稱', line: '文字', if: '介面名稱，例如 g0/1', ifrange: '介面範圍，例如 g0/1 - 2', mac: 'MAC 位址 H.H.H', area: 'Area 編號', cxport: '實體埠，例如 1/1/25', port: '連接埠編號' };
   const area = s => (/^\d+$/.test(s) ? s : ip2n(s) !== null ? '' + ip2n(s) : null);
   const compiled = {};
@@ -90,7 +91,7 @@ window.NL = window.NL || {};
   class Device {
     constructor(name, def, lab) {
       this.name = name; this.lab = lab; this.os = def.os || 'ios'; this.kind = def.kind; this.host = name;
-      this.cfg = new Map([['', []]]); this.ports = [...(def.ports || [])]; this.flags = {}; this.saved = null;
+      this.cfg = new Map([['', []]]); this.ports = [...(def.ports || [])]; this.flags = {}; this.saved = null; this.xlate = [];
       this.mode = 'user'; this.sect = ''; this.many = null;
       if (def.kind === 'pc') { this.ip = def.ip; this.gw = def.gw; this.mode = 'pc'; return; }
       for (const p of this.ports) this.cfg.set('interface ' + p, def.kind === 'rt' ? ['shutdown'] : []);
@@ -206,7 +207,7 @@ window.NL = window.NL || {};
       if (!line || line[0] === '!') return { out: '' };
       const words = line.split(/\s+/);
       if (this.mode === 'pc') return this.pc(words);
-      if (words[0].toLowerCase() === 'do' && this.mode !== 'user' && this.mode !== 'exec') { const m = this.mode; this.mode = 'exec'; const r = this.run(words.slice(1), 'exec'); this.mode = m; return r; }
+      if (words[0].toLowerCase() === 'do' && this.mode !== 'user' && this.mode !== 'exec') { const { mode, sect, many } = this; this.mode = 'exec'; const r = this.run(words.slice(1), 'exec'); Object.assign(this, { mode, sect, many }); /* do configure terminal 也不可離開目前的介面 */ return r; }
       if (this.mode === 'user' || this.mode === 'exec') return this.run(words, 'exec');
       const neg = words[0].toLowerCase() === 'no', body = neg ? words.slice(1) : words;
       if (this.mode !== 'config') {
@@ -298,7 +299,7 @@ window.NL = window.NL || {};
       }
       return { out };
     }
-    set(L, key, line, exact) { const i = L.findIndex(x => x === line || !exact && (x === key || x.startsWith(key + ' '))); if (i >= 0) L[i] = line; else L.push(line); }
+    set(L, key, line, exact) { const i = L.findIndex(x => x === line || !exact && (x === key || x.startsWith(key + ' '))); if (i >= 0) L[i] = line; else if (key === 'switchport trunk encapsulation') L.unshift(line); /* 要排在 mode trunk 前面，設定貼回設備時才不會被拒絕 */ else L.push(line); }
     check(sect, line) {
       if (line.startsWith('ip address ')) {
         const [, , a, m] = line.split(' '), [n, l] = this.os === 'cx' ? [ip2n(a.split('/')[0]), +a.split('/')[1]] : [ip2n(a), maskLen(m)];
@@ -331,6 +332,7 @@ window.NL = window.NL || {};
       if (c === 'disable' || c === 'exit') { this.mode = 'user'; return { out: '' }; }
       if (c === 'end' || c.startsWith('terminal')) return { out: '' };
       if (c === 'configure terminal') { this.mode = 'config'; this.sect = ''; return { out: this.os !== 'cx' ? 'Enter configuration commands, one per line.  End with CNTL/Z.' : '' }; }
+      if (c.startsWith('clear ip nat')) { this.xlate = []; return { out: '' }; }
       if (c === 'write memory' || c.startsWith('copy')) { this.saved = this.running(); return { out: 'Building configuration...\n[OK]' }; }
       if (c.startsWith('ping')) return this.ping(p.args[0], p.args[1]);
       if (c.startsWith('traceroute')) return this.trace(p.args[0]);
@@ -545,7 +547,13 @@ window.NL = window.NL || {};
     acl(dev, ifc, dir, src, dst, proto = 'icmp') {
       if (dev.kind === 'pc') return true;
       const g = dev.lines('interface ' + ifc).find(l => l.startsWith('ip access-group ') && l.endsWith(' ' + dir)); if (!g) return true;
-      const L = dev.cfg.get('ip access-list extended ' + g.split(' ')[2]); if (!L || !L.some(x => !x.startsWith('remark'))) return true;
+      return this.match(dev, g.split(' ')[2], src, dst, proto) ?? true;
+    }
+    /* 依 ACL 名稱或編號比對；ACL 不存在或沒有內容時回傳 null */
+    match(dev, name, src, dst, proto = 'icmp') {
+      const std = dev.lines('').filter(x => x.startsWith(`access-list ${name} `)).map(x => x.split(' '));
+      if (std.length) { const hit = std.find(w => w[3] === 'any' || inWild(src, ip2n(w[3]), ip2n(w[4]))); return !!hit && hit[2] === 'permit'; }
+      const L = dev.cfg.get('ip access-list extended ' + name); if (!L || !L.some(x => !x.startsWith('remark'))) return null;
       for (const l of L) {
         const w = l.split(' '); if (w[0] === 'remark' || w[1] !== 'ip' && w[1] !== proto) continue;
         let k = 2; const m = n => { if (w[k] === 'any') { k++; return true; } if (w[k] === 'host') { k += 2; return ip2n(w[k - 1]) === n; } k += 2; return inWild(n, ip2n(w[k - 2]), ip2n(w[k - 1])); };
@@ -553,21 +561,39 @@ window.NL = window.NL || {};
       }
       return false;
     }
-    /* 單向轉送；回傳 {ok, dev, why, path, hops} */
-    walk(dev, src, dst) {
-      const path = [dev.name], hops = [];
+    /* ---------- NAT ---------- */
+    side(dev, ifc) { return dev.kind === 'pc' ? null : dev.val('interface ' + ifc, 'ip nat'); }
+    statics(dev) { return dev.kind === 'pc' ? [] : dev.lines('').map(l => l.match(/^ip nat inside source static (\S+) (\S+)$/)).filter(Boolean).map(m => ({ local: ip2n(m[1]), global: ip2n(m[2]) })); }
+    /* inside → outside：先路由再轉換；回傳新的來源位址 */
+    snat(dev, from, to, src, dst, log) {
+      if (this.side(dev, from) !== 'inside' || this.side(dev, to) !== 'outside') return src;
+      const st = this.statics(dev).find(x => x.local === src); let global = st && st.global;
+      if (!st) for (const l of dev.lines('')) {
+        const m = l.match(/^ip nat inside source list (\S+) interface (\S+) overload$/); if (!m || !this.match(dev, m[1], src, dst)) continue;
+        const i = dev.l3().find(x => x.name === m[2]); if (i) { global = i.ip; break; }
+      }
+      if (global === undefined) return src;
+      log.push({ dev, local: src, global });
+      if (!st) { dev.xlate = dev.xlate.filter(x => x.local !== src || x.dst !== dst); dev.xlate.push({ local: src, global, dst }); if (dev.xlate.length > 20) dev.xlate.shift(); }
+      return global;
+    }
+    /* 單向轉送；回傳 {ok, dev, why, path, hops, src, nat}。sess 是去程留下的 NAT 紀錄，回程用來還原 */
+    walk(dev, src, dst, sess = []) {
+      const path = [dev.name], hops = [], nat = []; let from = null;
       for (let ttl = 0; ttl < 16; ttl++) {
-        if (this.owns(dev, dst)) return { ok: true, dev, path, hops };
+        if (from && this.side(dev, from) === 'outside') { const x = sess.find(e => e.dev === dev && e.global === dst) || this.statics(dev).find(e => e.global === dst); if (x) dst = x.local; }
+        if (this.owns(dev, dst)) return { ok: true, dev, path, hops, src, dst, nat };
         if (ttl && dev.kind === 'pc') return { ok: false, why: `${dev.name} 不是路由器，不會轉送封包`, path, hops };
         if (dev.kind !== 'pc' && !dev.routing() && ttl) return { ok: false, why: `${dev.name} 沒有啟用 ip routing`, path, hops };
         const r = this.lookup(dev, dst);
         if (!r) return { ok: false, why: `${dev.name} 沒有到 ${n2ip(dst)} 的路由`, path, hops, code: 'U.U.U' };
         const nh = r.nh ?? dst; let ifc = r.ifc;
         if (r.nh !== undefined) { const v = dev.l3().find(i => net(nh, i.len) === net(i.ip, i.len)); if (!v) return { ok: false, why: `${dev.name} 的下一跳 ${n2ip(nh)} 不可達`, path, hops }; ifc = v.name; }
+        if (from) src = this.snat(dev, from, ifc, src, dst, nat);
         if (ttl && !this.acl(dev, ifc, 'out', src, dst)) return { ok: false, why: `被 ${dev.name} 在 ${ifc} 出方向的 ACL 擋下`, path, hops, code: 'U.U.U' };
-        const hit = this.seg(dev, ifc).find(e => this.owns(e.dev, nh) && (e.i.ip === nh || this.hsrp(e.dev).some(h => h.ifc === e.i.name && h.vip === nh)));
+        const hit = this.seg(dev, ifc).find(e => this.owns(e.dev, nh) && (e.i.ip === nh || this.hsrp(e.dev).some(h => h.ifc === e.i.name && h.vip === nh)) || this.side(e.dev, e.i.name) === 'outside' && this.statics(e.dev).some(x => x.global === nh));
         if (!hit) return { ok: false, why: `${dev.name} 在 ${ifc} 找不到 ${n2ip(nh)}（ARP 沒有回應，請檢查對端介面、VLAN 與 trunk）`, path, hops };
-        path.push(...hit.path.slice(1)); dev = hit.dev; hops.push(n2ip(hit.i.ip));
+        path.push(...hit.path.slice(1)); dev = hit.dev; from = hit.i.name; hops.push(n2ip(hit.i.ip));
         if (!this.acl(dev, hit.i.name, 'in', src, dst)) return { ok: false, why: `被 ${dev.name} 在 ${hit.i.name} 進方向的 ACL 擋下`, path, hops, code: 'U.U.U' };
       }
       return { ok: false, why: '封包繞圈超過 TTL（路由迴圈）', path, hops };
@@ -579,7 +605,7 @@ window.NL = window.NL || {};
       if (src === undefined) { const r = this.lookup(d, n), l3 = d.l3(); const i = r && (r.nh === undefined ? l3.find(x => x.name === r.ifc) : l3.find(x => net(r.nh, x.len) === net(x.ip, x.len))); src = i ? i.ip : l3.length ? l3[0].ip : null; }
       if (src === null) return { ok: false, why: `${from} 沒有啟用中的 IP 介面`, path: [from] };
       const go = this.walk(d, src, n); if (!go.ok) return go;
-      const back = this.walk(go.dev, n, src);
+      const back = this.walk(go.dev, go.dst, go.src, go.nat);
       return back.ok ? go : { ok: false, why: '去程成功，但回程失敗：' + back.why, path: go.path, hops: go.hops };
     }
 
@@ -627,7 +653,14 @@ window.NL = window.NL || {};
       if (c === 'show standby brief') { const h = this.hsrp(d); return h.length ? '                     P 代表已設定 preempt\n' + T(['Interface', 'Grp', 'Pri', 'P', 'State', 'Active', 'Standby', 'Virtual IP'], h.map(x => [shortIf(x.ifc), x.grp, x.pri, x.pre ? 'P' : '', x.st, x.act.d === d ? 'local' : n2ip(x.act.ip), x.sby ? (x.sby.d === d ? 'local' : n2ip(x.sby.ip)) : 'unknown', n2ip(x.vip)]), [12, 5, 5, 3, 9, 16, 16, 16]) : '（沒有設定 HSRP）'; }
       if (c === 'show ip bgp summary') { const b = this.bgp(d); if (!b) return '% BGP not active'; return `BGP router identifier ${d.val(b.k, 'bgp router-id') || n2ip(Math.max(0, ...d.l3().map(i => i.ip)))}, local AS number ${b.as}\n\n` + T(['Neighbor', 'V', 'AS', 'Up/Down', 'State/PfxRcd'], this.bgpPeers(d).map(p => [n2ip(p.ip), 4, p.as, p.up ? '00:05:12' : 'never', p.up ? this.bgpTable(p.up, [d]).filter(r => !r.path.includes(b.as)).length : 'Active']), [16, 4, 12, 11, 14]); }
       if (c === 'show ip bgp') { const b = this.bgp(d); if (!b) return '% BGP not active'; return T(['   Network', 'Next Hop', 'LocPrf', 'Weight', 'Path'], this.bgpTable(d).map(r => ['*> ' + n2ip(r.net) + '/' + r.len, n2ip(r.nh), r.ib ? 100 : '', r.nh ? 0 : 32768, [...r.path, 'i'].join(' ')]), [24, 16, 8, 8, 20]) || '（沒有 BGP 路由）'; }
-      if (c === 'show ip access-lists') { const a = [...d.cfg].filter(x => x[0].startsWith('ip access-list')); return a.length ? a.map(([k, L]) => k.replace('ip access-list extended', 'Extended IP access list') + '\n' + L.map((l, i) => `    ${(i + 1) * 10} ${l}`).join('\n')).join('\n') : '（沒有 ACL）'; }
+      if (c === 'show ip access-lists') { const std = {}; for (const l of d.lines('')) { const m = l.match(/^access-list (\d+) (.+)$/); if (m) (std[m[1]] ||= []).push(m[2]); }
+        const a = [...Object.entries(std).map(([k, L]) => ['Standard IP access list ' + k, L]), ...[...d.cfg].filter(x => x[0].startsWith('ip access-list')).map(([k, L]) => [k.replace('ip access-list extended', 'Extended IP access list'), L])];
+        return a.length ? a.map(([k, L]) => k + '\n' + L.map((l, i) => `    ${(i + 1) * 10} ${l}`).join('\n')).join('\n') : '（沒有 ACL）'; }
+      if (c === 'show ip nat translations') {
+        const rows = [...this.statics(d).map(x => ['---', n2ip(x.global), n2ip(x.local), '---', '---']), ...d.xlate.map((x, i) => ['icmp', `${n2ip(x.global)}:${i + 1}`, `${n2ip(x.local)}:${i + 1}`, n2ip(x.dst), n2ip(x.dst)])];
+        return rows.length ? T(['Pro', 'Inside global', 'Inside local', 'Outside local', 'Outside global'], rows, [6, 20, 20, 18, 18]) : '（轉換表是空的。檢查：inside／outside 有沒有標、ACL 有沒有符合、有沒有流量經過）';
+      }
+      if (c === 'show tacacs') { const t = [...d.cfg].filter(x => x[0].startsWith('tacacs server ')); return t.length ? t.map(([k]) => `Tacacs+ Server -  public  :\n               Server name: ${k.split(' ')[2]}\n            Server address: ${d.val(k, 'address ipv4') || '（未設定）'}\n               Server port: 49`).join('\n') : '（沒有設定 TACACS+ 伺服器）'; }
       if (c === 'show ip ssh') return d.flags.rsa ? `SSH Enabled - version ${d.val('', 'ip ssh version') === '2' ? '2.0' : '1.99'}\nAuthentication timeout: 120 secs; Authentication retries: 3\n金鑰長度：${d.flags.rsa} bits` : 'SSH Disabled - version 1.99\n%Please create RSA keys to enable SSH.';
       if (c === 'show spanning-tree summary') return `Switch is in ${d.val('', 'spanning-tree mode') || 'pvst'} mode\n${d.lines('').filter(l => l.startsWith('spanning-tree vlan')).join('\n') || '（沒有調整 priority）'}`;
       if (c === 'show port-security') { const P = d.ports.filter(p => d.has('interface ' + p, 'switchport port-security')); return P.length ? T(['Secure Port', 'MaxSecureAddr', 'Security Action'], P.map(p => [shortIf(p), d.val('interface ' + p, 'switchport port-security maximum') || 1, d.val('interface ' + p, 'switchport port-security violation') || 'shutdown']), [14, 16, 16]) : '（沒有介面啟用 port security）'; }

@@ -18,7 +18,7 @@
       ['OFDMA：一台車載多人的貨', 'Wi-Fi 6 把頻道切成小塊（<b>RU</b>），一次傳輸就能服務多個小封包用戶。IoT 與語音受益最大。', { tags: { a: 'RU 1', b: 'RU 2', c: 'RU 3' } }, [[F('ap>a', 'RU 1', 'o'), F('ap>b', 'RU 2', 'g'), F('ap>c', 'RU 3', 'p')]]],
       ['Wi-Fi 7：MLO 同時走多條路', '<b>Multi-Link Operation</b> 讓一個裝置同時用 5 GHz 與 6 GHz，降低延遲並提高可靠度。6 GHz 還支援 320 MHz 頻寬。', { hi: ['d'], tags: { a: '', b: '', c: '', d: 'MLO' } }, [[F('ap>d', '5 GHz', 'b'), F('ap>d', '6 GHz', 'p', { at: 0.3 })]]]
     ],
-    keys: ['頻寬：20、40、80、160 MHz；Wi-Fi 7 在 6 GHz 可到 320 MHz。', '三種管理者：各國主管機關（台灣是 NCC）管頻率與功率、<b>IEEE</b> 訂標準、<b>Wi-Fi Alliance</b> 做認證。', '訊框三類：管理（Beacon、Auth、Assoc）、控制（RTS、CTS、ACK）、資料。', '實際吞吐量約是標示連線速率的 50～60%，因為半雙工與額外負擔。', 'TWT（Target Wake Time）讓裝置約好時間醒來，省電。', '6 GHz 的 AP 分為 LPI（室內低功率）、SP（標準功率，需 AFC）與 VLP。'],
+    keys: ['頻寬：20、40、80、160 MHz；Wi-Fi 7 在 6 GHz 可到 320 MHz。', '三種管理者：各國主管機關（台灣是 NCC）管頻率與功率、<b>IEEE</b> 訂標準、<b>Wi-Fi Alliance</b> 做認證。', '訊框三類：管理（Beacon、Auth、Assoc）、控制（RTS、CTS、ACK）、資料。', '實際吞吐量約是標示連線速率的 50～60%，因為半雙工與額外負擔。', 'TWT（Target Wake Time）讓裝置約好時間醒來，省電。', '6 GHz 的 AP 分為 LPI（室內低功率）、SP（標準功率，需 AFC）與 VLP（極低功率）。', '<b>台灣的 6 GHz</b> 開放 5945–6425 MHz，共 480 MHz：室內 23 dBm 以下、VLP 14 dBm 以下。美國開放到 7125 MHz，所以國外文章的頻道數不能直接套用。', '480 MHz 只排得下 <b>3 個</b>不重疊的 160 MHz，或 <b>1 個</b> 320 MHz。多台 AP 的辦公室不要追求 320 MHz。'],
     cli: { ios: 'show ap dot11 5ghz summary\nshow ap dot11 6ghz summary\nshow wireless client mac-address <MAC> detail\nap dot11 5ghz rrm channel dca chan-width 40', cx: '! AOS AP\nshow ap bss-table\nshow ap association\nshow ap debug radio-stats radio 0' },
     traps: ['買了 Wi-Fi 7 AP，但上行只有 1 GbE、PoE 只有 15.4 W，效能完全出不來。', '以為 AP 規格的總速率就是單一手機能跑到的速度。'],
     src: ['x-wlcor', 'x-cciew']
@@ -347,7 +347,7 @@
   });
 
   add({
-    id: 'awqos', track: 'awl', t: '體驗最佳化：QoS、DMO、Air Slice 與 UXI', min: 10, exam: 'HPE7-A01：Performance 7%',
+    id: 'awqos', track: 'awl', t: '體驗最佳化：QoS、DMO、Air Slice 與 UXI', min: 10, exam: 'HPE7-A01：Performance',
     hook: '餐廳出菜慢，不一定是廚師的錯，可能是走道塞住了。先量測，再對症下藥。',
     scene: {
       nodes: { ux: ['phone', -6.6, -2.4, 'UXI 感測器'], v: ['phone', -6.6, 1, 'Teams 通話'], i: ['phone', -6.6, 4.4, 'IoT'], ap: ['ap', -1.8, 1, 'AP'], sw: ['cx', 2.4, 1, 'CX 交換器'], s: ['server', 7, 1, '應用'], c: ['cloud', 2.4, -3.6, 'Central AI'] },
@@ -367,7 +367,7 @@
   });
 
   add({
-    id: 'awts', track: 'awl', t: 'Aruba 無線故障排除', min: 12, exam: 'HPE7-A01：Troubleshooting 6%',
+    id: 'awts', track: 'awl', t: 'Aruba 無線故障排除', min: 12, exam: 'HPE7-A01：Troubleshooting',
     hook: '偵探辦案先看時間線：幾點幾分發生什麼。無線排錯也一樣，先把用戶的連線過程排出來。',
     scene: {
       nodes: { u: ['laptop', -7, 0, '用戶'], ap: ['ap', -3.2, 0, 'AP'], sw: ['cx', 0.6, 0, '交換器'], g: ['gw', 4.4, 0, 'Controller／Gateway'], cp: ['brain', 7.6, -3, 'ClearPass'], d: ['server', 7.6, 3, 'DHCP'] },

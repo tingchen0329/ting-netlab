@@ -139,7 +139,7 @@
   });
 
   add({
-    id: 'rf', track: 'aruba', t: '無線電波基礎', min: 12, exam: 'HPE6-A85：WLAN 18%',
+    id: 'rf', track: 'aruba', t: '無線電波基礎', min: 12, exam: 'HPE6-A85：WLAN',
     hook: '在吵雜的餐廳聊天，重點不是你多大聲，而是你的聲音比背景噪音大多少。這就是 SNR。',
     scene: {
       nodes: { a1: ['ap', -5, 0, 'AP1'], a2: ['ap', 0, 0, 'AP2'], a3: ['ap', 5, 0, 'AP3'], n: ['laptop', -5, 3.4, '近的筆電'], f: ['laptop', 1.6, 3.8, '遠的筆電'] },
@@ -196,7 +196,7 @@
   });
 
   add({
-    id: 'roam', track: 'aruba', t: '漫遊、AirMatch 與 ClientMatch', min: 10, exam: 'HPE7-A01：WLAN 17%、Performance 7%',
+    id: 'roam', track: 'aruba', t: '漫遊、AirMatch 與 ClientMatch', min: 10, exam: 'HPE7-A01：WLAN、Performance',
     hook: '邊走邊講電話，手機要從一台 AP 換到下一台。換得好你沒感覺，換不好就「喂？喂？」。',
     scene: {
       nodes: { a1: ['ap', -5.6, -1, 'AP1'], a2: ['ap', 0, -1, 'AP2'], a3: ['ap', 5.6, -1, 'AP3'], u1: ['phone', -5, 3, '手機'], u2: ['phone', -1.6, 3, '手機'], c: ['cloud', 0, -5, 'Central'] },

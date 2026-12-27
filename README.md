@@ -1,6 +1,6 @@
 # 網路工程師養成模擬器
 
-用 3D 封包動畫學 Cisco 與 Aruba 的有線和無線網路。72 堂課、19 個 CLI 實驗、298 題自編練習題，可線上或離線使用。
+用 3D 封包動畫學 Cisco 與 Aruba 的有線和無線網路。80 堂課、23 個 CLI 實驗、353 題自編練習題，可線上或離線使用。
 
 **線上網址：** https://tingchen0329.github.io/ting-netlab/
 
@@ -17,8 +17,10 @@
 ## 修改網站
 
 1. 修改檔案後執行 `node tools/build-sw.mjs`，更新離線版本。
-2. 執行測試：`for t in tests/*.test.js; do node "$t"; done`
+2. 執行測試：`for t in tests/*.test.js; do node "$t"; done`，再執行瀏覽器測試 `node tests/ui.mjs`（需要 Chrome）。
 3. 推送到 `main`，GitHub Actions 測試通過後自動部署。
+
+每兩週檢視一次內容，步驟與紀錄在 [MAINTENANCE.md](MAINTENANCE.md)。
 
 ## 資料與安全
 

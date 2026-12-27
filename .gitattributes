@@ -1,0 +1,4 @@
+# sw.js 的版本號由檔案內容計算。固定用 LF，Windows 與 CI 才會算出相同結果
+* text=auto eol=lf
+*.png binary
+*.woff2 binary

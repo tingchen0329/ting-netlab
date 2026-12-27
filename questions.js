@@ -399,25 +399,91 @@ window.NL = window.NL || {};
   q('ClearPass 收到請求後，如何決定使用哪個服務？', ['由上往下比對，使用第一個符合條件的服務', '隨機挑選一個服務', '同時執行所有符合的服務', '使用最後建立的服務'], '條件太寬的服務放在上面，會吃掉後面的請求。', 'cppm');
   q('ClearPass 中，真正決定「回傳哪個角色或 VLAN 給交換器」的物件是什麼？', ['Enforcement Profile', 'Authentication Source', 'Role Mapping Policy', 'Service Rule'], 'Enforcement Policy 負責判斷，Enforcement Profile 是實際回傳的內容。', 'cppm', 1, 1);
 
+  /* ---------- CCNA 200-301 v2.0 ---------- */
+  D('c-net');
+  q('介面燈號正常，但傳大檔很慢。SW1 端的 late collision 持續增加，SW2 端的 CRC 持續增加。最可能的原因是什麼？', ['兩端雙工不一致', '兩端 VLAN 編號不一致', '光模組的波長選錯', 'STP 把其中一端封鎖'], '半雙工端看到 late collision，全雙工端看到 CRC，是雙工不一致的典型組合。', 'cable');
+  q('show interfaces status 顯示某埠為 err-disabled。這代表什麼？', ['保護機制偵測到問題，自動關閉了這個埠', '管理者在這個埠輸入了 shutdown', '網路線沒有接好，或對端設備關機', '兩端的速率協商還在進行中'], 'shutdown 顯示 disabled；沒接好顯示 notconnect。err-disabled 要先查 log 找原因。', 'cable');
+  q('要在 90 公尺的距離跑 10 Gb/s，應該選哪一種銅線？', ['Cat6A', 'Cat6', 'Cat5e', 'Cat5'], 'Cat6 跑 10 Gb/s 只到約 55 公尺，Cat6A 可到 100 公尺。', 'cable');
+  q('兩棟大樓相距 6 公里，要用 10G 光纖連接。應該選什麼？', ['兩端都用 LR 光模組與單模光纖', '兩端都用 SR 光模組與多模光纖', '一端用 SR、一端用 LR，搭配單模光纖', '兩端都用 LR 光模組與 OM3 多模光纖'], 'LR 搭配單模可到 10 公里；SR 搭配 OM3／OM4 只有 300～400 公尺。兩端型號要相同。', 'cable');
+  q('接好光纖後兩端都沒有亮燈，光模組型號也正確。最先該試什麼？', ['把其中一端的兩芯對調', '把兩端改成半雙工', '更換 VLAN 編號', '關閉 STP'], '光纖要讓這端的 Tx 接到對端的 Rx，兩芯接反就不會亮。', 'cable');
+  q('容器與虛擬機最主要的差別是什麼？', ['容器共用主機的作業系統核心', '容器一定要有自己的完整作業系統', '虛擬機不能使用 VLAN', '虛擬機只能在雲端執行'], '所以容器啟動快、體積小，但隔離性比 VM 弱。', 'virtual');
+  q('同一台主機上、同一個 VLAN 的兩台 VM 互相傳檔。流量會經過哪裡？', ['只經過主機內的虛擬交換器', '經過實體接入交換器再回來', '一定會經過預設閘道', '經過 Hypervisor 的管理網路'], '這類東西向流量不會離開主機，在實體交換器上抓不到。', 'virtual');
+  q('PC 的位址是 10.1.1.130/25，預設閘道設成 10.1.1.1。會發生什麼事？', ['閘道不在同一個網段，無法連到其他網段', '一切正常，因為前三段相同', '只有 DNS 會失敗', 'PC 會自動改用 /24'], '/25 把網段切成 0–127 與 128–255。130 在後半段，閘道 .1 在前半段。', 'subnet');
+  q('MAC 為 0050.56AB.1234，用 Modified EUI-64 產生的介面識別碼是哪一個？', ['0250:56FF:FEAB:1234', '0050:56FF:FEAB:1234', '0250:56AB:1234:FFFE', 'FFFE:0050:56AB:1234'], '中間插入 FFFE，再把第 7 個位元反轉，所以 00 變成 02。', 'client');
+  q('電腦的 IPv6 只有 fe80:: 開頭的位址，連不上 IPv6 網站。應該先查什麼？', ['閘道有沒有送出 Router Advertisement', 'Link-local 位址有沒有重複', 'IPv4 的 DHCP 位址池是否用完', '交換器的 native VLAN'], 'Link-local 會自動產生，不代表有對外能力。沒收到 RA 就沒有全域位址與預設路由。', 'client');
+  q('Windows 用戶拿到 169.254.20.7。哪些是合理的檢查方向？（選 2 項）', ['埠是否在正確的 VLAN', '閘道介面是否設定 ip helper-address', '網站的 A 記錄是否正確', '瀏覽器的快取是否過期'], '169.254.x.x 代表沒收到 DHCP 回應，先查 VLAN 與 relay，和 DNS 無關。', 'client', 2);
+  q('在 Linux 電腦上，哪個指令可以看到預設閘道？', ['ip route show', 'ipconfig /all', 'netsh wlan show interfaces', 'ip link show'], 'ip link 只看介面狀態；ipconfig 與 netsh 是 Windows 的指令。', 'client');
+  D('c-sw');
+  q('交換器的埠要接 IP 電話，電話後面再接一台電腦。應該怎麼設？', ['access VLAN 給電腦，voice VLAN 給電話', '兩者放在同一個 access VLAN，再用 ACL 區分', '設成 routed port 並給兩個 IP', '設成 EtherChannel，各用一條'], '語音帶標籤走 Voice VLAN，電腦不帶標籤走 access VLAN。', 'edge');
+  q('AP 從集中轉送改成本地轉送（FlexConnect），員工與訪客分屬不同 VLAN。交換器的埠要怎麼改？', ['從 access 改成 trunk，並放行兩個 VLAN', '維持 access，只要換成訪客的 VLAN 編號', '改成 routed port，並為每個 SSID 設定 IP', '關閉 PoE，改用變壓器供電'], '本地轉送時，每個 SSID 的流量直接在 AP 這個埠帶標籤出來。', 'edge');
+  q('虛擬主機用兩張網卡各自獨立上線，沒有設定鏈路聚合。交換器端應該怎麼做？', ['兩個埠各自設成 trunk，不要綁 EtherChannel', '用 mode on 強制把兩個埠綁成一條 EtherChannel', '用 mode active 綁成 EtherChannel', '其中一個埠設成 shutdown'], '主機沒有聚合時，交換器硬綁會造成 MAC 跳動或斷線。', 'edge');
+  q('接虛擬主機的 trunk 埠，希望主機重開機後立刻能轉送。應該用哪個指令？', ['spanning-tree portfast trunk', 'spanning-tree guard root', 'no spanning-tree vlan 1-4094', 'switchport nonegotiate'], '一般的 portfast 只對 access 埠有效。關閉 STP 會失去迴圈保護。', 'edge');
+  q('接手一間公司，想確認拓樸圖和實際接線是否一致。最快的方法是什麼？', ['在每台交換器看 CDP 或 LLDP 鄰居', '在每台交換器看 ARP 表，推算對方的位置', '拔掉網路線看誰來抱怨', '看 running-config 裡每個埠的 description'], '鄰居協定會直接列出對方名稱與雙方的埠號。description 可能是舊的。', 'l2ops');
+  q('Rapid PVST+ 中，希望 SW1 成為 VLAN 10 的 Root Bridge。哪個設定正確？', ['spanning-tree vlan 10 root primary', 'spanning-tree vlan 10 priority 61440', 'spanning-tree guard root', 'spanning-tree portfast default'], 'root primary 會自動把 priority 調低。61440 是最大值，最不可能當 Root。', 'stp');
+  q('下游交換器不該成為 Root。在接它的埠上應該啟用什麼？', ['Root Guard', 'BPDU Guard', 'Loop Guard', 'PortFast'], 'Root Guard 收到較優的 BPDU 時暫停該埠；BPDU Guard 是收到任何 BPDU 就關閉，不適合接交換器。', 'stp');
+  q('Loop Guard 主要防範哪一種情況？', ['不再收到 BPDU 時，封鎖的埠誤轉為轉送', '使用者自行接上無線分享器', '有人送出優先權更低的 BPDU', 'VLAN 清單被舊交換器覆蓋'], '例如光纖只剩單向通。Loop Guard 會把埠放進 loop-inconsistent，而不是打開。', 'stp');
+  q('SW1 的 Port-channel 顯示 (SD)，成員埠顯示 (I)。對端設定為 mode passive。SW1 目前最可能是什麼設定？', ['mode passive', 'mode active', 'mode on 且對端也是 on', '沒有設定 VLAN'], '兩端都 passive 時沒有人主動協商，成員埠會獨立運作。至少一端要 active。', 'lacp');
+  q('SVI 介面 Vlan30 設定了 IP 卻一直是 down/down。哪些可能是原因？（選 2 項）', ['VLAN 30 沒有建立', '沒有任何使用 VLAN 30 的埠是 up', 'Vlan30 沒有設定 description', '交換器沒有設定 hostname'], 'SVI 要 up，VLAN 必須存在，而且至少有一個承載該 VLAN 的埠是 up。', 'vlan', 2);
+  q('想確認封包停在路徑上的哪一台路由器，應該用哪個工具？', ['traceroute', 'show version', 'show vlan brief', 'show inventory'], 'traceroute 逐跳增加 TTL，看得出停在哪一跳。', 'client');
+  q('延伸 ping（extended ping）比一般 ping 多了什麼好處？', ['可以指定來源介面、大小與 DF 位元', '可以繞過路徑上所有設備的 ACL 檢查', '可以測試 TCP 連接埠是否開啟', '可以自動修正路由錯誤'], '指定來源可以驗證回程路由；調整大小加上 DF 可以找 MTU 問題。', 'route');
+  D('c-rt');
+  q('路由表有 O 10.1.0.0/16 [110/20]、S 10.1.5.0/24 [1/0]、S* 0.0.0.0/0。前往 10.1.5.9 會走哪一條？', ['10.1.5.0/24', '10.1.0.0/16', '0.0.0.0/0', '兩條 10.1 開頭的路由平均分擔'], '先比前綴長度，/24 最長。AD 只在前綴完全相同時才比較。', 'route');
+  q('ip route 10.2.0.0 255.255.0.0 192.0.2.9 200 平常沒有出現在路由表。這是為什麼？', ['有 AD 更小的來源提供相同前綴', '靜態路由的 AD 不能大於 OSPF 的 110', '下一跳一定要寫介面名稱', '要先輸入 ip default-gateway'], '這是浮動靜態路由，主要路徑消失時才會出現。', 'route');
+  q('[110/65] 中的兩個數字分別代表什麼？', ['管理距離、度量值', '度量值、管理距離', '優先權、頻寬', 'Area 編號、Process ID'], '前面是 AD（可信度），後面是該協定計算的成本。', 'route');
+  q('同一段乙太網路上有 5 台路由器，其中兩台彼此停在 2-WAY。這代表什麼？', ['兩台都是 DROTHER，這是正常狀態', '兩端的 area 編號不同，所以停在這裡', '兩端的 hello 計時器不同，正在重試', '其中一台還沒有啟用 OSPF'], 'DROTHER 之間只到 2-WAY。area 或計時器不同時根本不會出現鄰居。', 'ospf');
+  q('哪些項目不一致時，OSPF 鄰居無法建立？（選 2 項）', ['Area 編號', 'Hello 與 Dead 計時器', 'Process ID', '路由器的 hostname'], 'Process ID 只在本機有效，兩端可以不同。Router ID 則必須不同。', 'ospf', 2);
+  q('沒有手動設定 router-id 時，OSPF 會優先選擇什麼？', ['最大的 Loopback IP', '最小的實體介面 IP', '最大的實體介面 IP', '管理介面的 IP'], '順序是手動設定、最大的 Loopback、最大的實體介面 IP。', 'ospf');
+  q('兩台路由器直接用一條乙太網路相連，希望 OSPF 不要選 DR。應該怎麼做？', ['兩端介面都設 ip ospf network point-to-point', '兩端介面都設 ip ospf priority 255，讓兩台都當 DR', '把其中一端設成 passive-interface', '兩端都改用不同的 area'], '點對點類型不選 DR，收斂也比較快。兩端要一致。', 'ospf');
+  q('show standby brief 顯示 R1 為 Standby、R2 為 Active，但 R1 的 priority 較高。最可能的原因是什麼？', ['R1 沒有設定 preempt', 'R1 的虛擬 IP 設得比 R2 大', 'HSRP 不看 priority', 'R2 的 IP 位址比較小'], '沒有 preempt 時，較高優先權的設備恢復後不會搶回 Active。', 'fhrp');
+  q('IPv6 的靜態預設路由，正確的寫法是哪一個？', ['ipv6 route ::/0 2001:db8:1::1', 'ipv6 route 0.0.0.0/0 2001:db8:1::1', 'ipv6 default-gateway 2001:db8:1::1', 'ip route ::/0 2001:db8:1::1'], '::/0 代表所有 IPv6 目的地。', 'ipv6');
+  q('IPv6 靜態路由的下一跳使用 fe80:: 位址時，還必須指定什麼？', ['送出的介面', '對方的 MAC 位址', 'OSPFv3 的 area', '子網路遮罩'], 'Link-local 在每個介面都可能重複，所以要寫明從哪個介面送出。', 'ipv6');
+  D('c-svc');
+  q('AAA 設為 group tacacs+ local。TACACS+ 伺服器回覆「密碼錯誤」時，會怎樣？', ['登入失敗，不會再試本機帳號', '自動改用本機帳號再驗證一次', '改用 enable 密碼', '直接給予唯讀權限'], '只有在伺服器「沒有回應」時才會用下一個方法。', 'mgmt');
+  q('要從遠端把設定檔傳出設備，哪些方式會加密內容？（選 2 項）', ['SCP', 'SFTP', 'TFTP', 'FTP'], 'SCP 與 SFTP 走 SSH。TFTP 與 FTP 都是明碼。', 'mgmt', 2);
+  q('管理交換器的登入，希望能逐條指令授權並留下紀錄。最適合的協定是？', ['TACACS+', 'RADIUS', 'SNMPv2c', 'LDAP'], 'TACACS+ 把驗證、授權、記錄分開，可以控制到單一指令。', 'mgmt');
+  q('使用者輸入 www.example.com 打不開，但輸入伺服器的 IP 可以開。nslookup 回應 NXDOMAIN。這代表什麼？', ['DNS 裡沒有這個名稱', 'DNS 伺服器沒有開機', '防火牆擋住了 TCP 443', '預設閘道設定錯誤'], '伺服器有回應，只是說沒有這個名稱。沒開機或被擋會是逾時。', 'dnsrec');
+  q('公司收不到外部寄來的信，網站則正常。應該先檢查哪一種 DNS 記錄？', ['MX', 'PTR', 'AAAA', 'CNAME'], 'MX 決定信要送到哪台主機。PTR 影響的是你寄出去的信會不會被當成垃圾信。', 'dnsrec');
+  q('有兩筆 MX：10 mail1 與 20 mail2。外部伺服器會先送到哪一台？', ['mail1', 'mail2', '兩台輪流', '回應較快的那台'], 'MX 的數字越小越優先。', 'dnsrec');
+  q('PAT 設定完成，但 show ip nat translations 是空的，電腦也上不了網。最可能漏了什麼？', ['在介面標示 ip nat inside 與 outside', '在內部介面設定 ip helper-address 指向 ISP', '在外部介面啟用 OSPF', '把 overload 改成 static'], '沒有標示內外，路由器不知道哪些流量要轉換。', 'nat');
+  q('下列哪個設定會讓多台電腦共用 G0/1 的位址上網？', ['ip nat inside source list 1 interface g0/1 overload', 'ip nat inside source static 10.1.1.5 203.0.113.2', 'ip nat outside source list 1 pool P1', 'ip route 0.0.0.0 0.0.0.0 g0/1'], 'overload 就是 PAT，用連接埠區分不同電腦。', 'nat');
+  q('員工在家用筆電連回公司，與兩間分公司固定互連。這兩種 VPN 分別叫什麼？', ['Remote access、Site-to-site', 'Site-to-site、Remote access', '兩者都叫 GRE', 'Split tunnel、Full tunnel'], '遠端存取由個人裝置發起；站對站由兩端的閘道建立。', 'vpn');
+  q('IPsec 的 tunnel mode 和 transport mode 差在哪裡？', ['Tunnel mode 會保護整個原始 IP 封包，並加上新的 IP 標頭', 'Transport mode 會加上新的 IP 標頭並隱藏原本的位址', 'Tunnel mode 不加密，只驗證來源', '兩者只差在使用的連接埠'], '站對站常用 tunnel mode；GRE over IPsec 常用 transport mode 以節省標頭。', 'vpn');
+  q('DAI（Dynamic ARP Inspection）靠什麼判斷 ARP 是否正確？', ['DHCP Snooping 建立的對應表', '交換器的 MAC 位址表', '路由器的 ARP 快取', 'DNS 的 PTR 記錄'], '所以要先啟用 DHCP Snooping。手動設定 IP 的設備要另外用 ARP ACL。', 'l2sec');
+  D('c-ai');
+  q('代理式 AI（Agentic AI）和一般聊天機器人，最主要的差別是什麼？', ['會自己規劃步驟並呼叫工具完成目標', '只能回答事先寫好的問題與固定的流程', '不需要任何權限就能改設定', '回答一定正確，不需要驗證'], '因為會採取行動，所以更需要權限控管、人工核准與紀錄。', 'aiops');
+  q('要請 AI 分析一份交換器設定。送出前最應該先做什麼？', ['判斷資料分級，移除密碼、金鑰與客戶資訊', '把提示詞翻譯成英文，AI 才能看懂設定內容', '附上所有設備的完整設定', '要求 AI 不要列出理由'], '資料分級是提示詞的重要零件：先確認這些內容能不能交給這個服務。', 'aiops');
+  q('哪一個提示詞最可能得到可用的結果？', ['你是網路工程師。依下方 log 列出三個可能原因，用表格附上驗證指令', '網路壞了，怎麼辦？', '請用你最厲害的方式修好我的網路', '告訴我所有關於 OSPF 的事'], '包含角色、任務、背景資料與輸出格式，結果才具體。', 'aiops');
+  q('Infrastructure as Code 的主要好處是什麼？', ['變更有版本紀錄、可審查，也能還原', '設定放進版本庫後，就不再需要備份設備', '設備不需要更新軟體', '可以省略測試，直接上線'], '設定寫成檔案放進版本庫，用工具一致地套用到設備。', 'aiops');
+  q('想用 Ansible 收集 50 台 Cisco IOS 交換器的 show version，且不改動設定。適合用哪個模組？', ['cisco.ios.ios_command', 'cisco.ios.ios_config', 'ansible.builtin.reboot', 'cisco.ios.ios_vlans'], 'ios_command 執行指令並回傳結果；ios_config 與 ios_vlans 用來修改設定。', 'aiops');
+  q('log 訊息 %LINK-3-UPDOWN 中的 3 代表什麼？', ['嚴重等級 Error', '第 3 個介面', '發生了 3 次', 'Facility 編號'], '格式是「%設施-等級-代號」。0 最嚴重，7 是除錯訊息。', 'svc');
+  q('網管要在介面中斷時立刻收到設備主動通知，並確認訊息有送達。應該用什麼？', ['SNMP Inform', 'SNMP Get', 'SNMP Trap', 'SNMP Walk'], 'Trap 與 Inform 都是主動通知，但只有 Inform 會要求對方回覆確認。', 'svc');
+  D2('field');
+  q('資安公告的 CVSS 向量有 AV:N/PR:N/UI:N。這代表什麼？', ['可從網路攻擊，不需登入，也不需使用者操作', '只能在本機攻擊，且需要管理者權限', '需要使用者點擊連結才會成功', '沒有任何影響，可以忽略'], '三項都是 N，代表攻擊門檻很低，要優先處理。', 'patch');
+  q('設備受重大弱點影響，但兩週後才有維護時段。目前最適合的做法是什麼？', ['限制管理介面只能從管理網段連線，並監看紀錄', '等兩週後的維護時段到了再處理，期間先不做任何事', '立刻在上班時間更新全部設備', '關閉設備的 log 避免被攻擊者看到'], '先降低暴露面，同時安排測試與更新。', 'patch');
+  D2('w-std');
+  q('台灣開放給 Wi-Fi 的 6 GHz 頻段共 480 MHz。最多可以排幾個不重疊的 160 MHz 頻道？', ['3 個', '1 個', '7 個', '12 個'], '480 ÷ 160 = 3。美國開放 1200 MHz，才有 7 個。', 'wifistd');
+
   NL.bank = bank;
   NL.byId = new Map(bank.map(x => [x.id, x]));
   NL.domains = {
-    base: '網路基礎', arch: '架構', virt: '虛擬化', infra: '基礎設施', assure: '網路監控', sec: '資安', auto: '自動化與 AI',
+    base: '網路基礎', 'c-net': '基礎設施與連線', 'c-sw': '交換與接入', 'c-rt': 'IP 路由', 'c-svc': '網路服務與資安', 'c-ai': 'AI 與維運管理', arch: '架構', virt: '虛擬化', infra: '基礎設施', assure: '網路監控', sec: '資安', auto: '自動化與 AI',
     'i-net': '網路基礎設施', 'i-sdi': '軟體定義架構', 'i-tra': '傳輸技術', 'i-sec': '資安與服務', 'i-aut': '自動化與可程式化',
     field: '現場維運',
     'n-l3': 'Layer 3 技術', 'n-vpn': 'VPN 技術', 'n-isec': '基礎設施安全', 'n-isvc': '基礎服務',
     'w-rf': 'RF 基礎', 'w-std': '802.11 技術', 'w-impl': '無線網路建置', 'w-op': '無線網路運作', 'w-cli': '用戶連線', 'w-mon': '監控與管理', 'w-aut': '自動化與 AI',
     'a-stack': '網路堆疊', 'a-conn': '連線與部署', 'a-res': '韌性與虛擬化', 'a-sw': '交換', 'a-wlan': '無線網路', 'a-rt': '路由', 'a-sec': '資安', 'a-aaa': '驗證與授權', 'a-mgmt': '管理與監控', 'a-ts': '故障排除', 'a-perf': '效能最佳化'
   };
-  /* 權重依各廠商公布的考綱百分比；pass 為本模擬器的目標分數 */
+  /* 權重依各廠商公布的考綱百分比；pass 為本模擬器的目標分數。
+     HPE 自 2026 年 8 月起改以工作階段公布比重，aca 與 acp 的主題權重沿用先前的主題分類，供練習抽題使用。 */
   NL.exams = [
     { id: 'base', t: '基礎能力檢測', sub: '開始 CCNP 前先確認基本功', w: { base: 100 }, sizes: [10], per: 60, pass: 80 },
+    { id: 'ccna', t: 'CCNA：200-301 v2.0', sub: '2027 年 2 月 3 日開始考的新版考綱，正式考試 120 分鐘', w: { 'c-net': 25, 'c-sw': 25, 'c-rt': 20, 'c-svc': 20, 'c-ai': 10 }, sizes: [20, 40], per: 75, pass: 80 },
     { id: 'encor', t: 'CCNP／CCIE 筆試：ENCOR 350-401', sub: 'v1.2 考綱，正式考試 120 分鐘', w: { arch: 15, virt: 10, infra: 30, assure: 10, sec: 20, auto: 15 }, sizes: [20, 40], per: 75, pass: 80 },
     { id: 'enarsi', t: 'CCNP 專業考：ENARSI 300-410', sub: 'v1.1 考綱，正式考試 90 分鐘。練習時可搭配 ENCOR', w: { 'n-l3': 35, 'n-vpn': 20, 'n-isec': 20, 'n-isvc': 25 }, sizes: [20], per: 80, pass: 80 },
     { id: 'ccie', t: 'CCIE Enterprise Infrastructure 情境題', sub: '練習 Lab 需要的設計與排錯判斷。正式考試是 8 小時實作', w: { 'i-net': 30, 'i-sdi': 25, 'i-tra': 15, 'i-sec': 15, 'i-aut': 15 }, sizes: [20], per: 100, pass: 80 },
     { id: 'wlcor', t: 'CCNP／CCIE Wireless 筆試：WLCOR 350-101', sub: 'v1.0 考綱，正式考試 120 分鐘', w: { 'w-rf': 15, 'w-std': 10, 'w-impl': 10, 'w-op': 20, 'w-cli': 20, 'w-mon': 15, 'w-aut': 10 }, sizes: [20, 40], per: 75, pass: 80 },
     { id: 'field', t: '現場維運實務', sub: '升級、vPC、AireOS 移轉、鏈路健康與 Central。不對應任何證照', w: { field: 100 }, sizes: [10], per: 60, pass: 80 },
-    { id: 'aca', t: 'Aruba Campus Access Associate：HPE6-A85', sub: '正式考試 60 題、90 分鐘、67% 及格', w: { 'a-stack': 7, 'a-conn': 10, 'a-res': 8, 'a-sw': 19, 'a-wlan': 18, 'a-rt': 9, 'a-sec': 9, 'a-aaa': 6, 'a-mgmt': 7, 'a-ts': 4, 'a-perf': 3 }, sizes: [20, 30], per: 90, pass: 67, noPro: true },
-    { id: 'acp', t: 'Aruba Campus Access Professional：HPE7-A01', sub: '正式考試 75 題、120 分鐘、68% 及格', w: { 'a-stack': 4, 'a-conn': 8, 'a-res': 8, 'a-sw': 14, 'a-wlan': 17, 'a-rt': 13, 'a-sec': 9, 'a-aaa': 8, 'a-mgmt': 6, 'a-ts': 6, 'a-perf': 7 }, sizes: [20, 40], per: 96, pass: 68 }
+    { id: 'aca', t: 'Aruba Campus Access Associate：HPE6-A85', sub: '正式考試 60 題、90 分鐘、67% 及格。HPE 已改用工作階段公布比重，這裡依主題抽題', w: { 'a-stack': 7, 'a-conn': 10, 'a-res': 8, 'a-sw': 19, 'a-wlan': 18, 'a-rt': 9, 'a-sec': 9, 'a-aaa': 6, 'a-mgmt': 7, 'a-ts': 4, 'a-perf': 3 }, sizes: [20, 30], per: 90, pass: 67, noPro: true },
+    { id: 'acp', t: 'Aruba Campus Access Professional：HPE7-A01', sub: '正式考試 75 題、120 分鐘、68% 及格。HPE 已改用工作階段公布比重，這裡依主題抽題', w: { 'a-stack': 4, 'a-conn': 8, 'a-res': 8, 'a-sw': 14, 'a-wlan': 17, 'a-rt': 13, 'a-sec': 9, 'a-aaa': 8, 'a-mgmt': 6, 'a-ts': 6, 'a-perf': 7 }, sizes: [20, 40], per: 96, pass: 68 }
   ];
 }
