@@ -10,7 +10,7 @@
     load: '正在下載離線內容，完成後沒有網路也能開啟。',
     ready: '離線內容已就緒。關掉網路後，用同一個網址就能開啟全部課程、實驗與模擬考。',
     none: '這個瀏覽器不支援離線功能。請改用 Chrome、Edge 或 Safari，或下載 ZIP 後直接開啟 index.html。',
-    fail: '離線內容沒有下載完成。請確認網路後重新整理。'
+    fail: '離線內容沒有下載完成。請用 Chrome、Edge 或 Safari 開啟這個網址；App 內建的瀏覽器可能不支援離線。'
   };
   const render = e => {
     box = e || box; if (!box || !box.isConnected) return;
