@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>網路工程師養成模擬器</title>
+<meta name="description" content="用 3D 封包動畫學 Cisco 與 Aruba 的有線和無線網路，附 CLI 模擬實驗室與模擬考，可離線使用。">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self'; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="no-referrer">
+<meta name="theme-color" content="#4fb3e8" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0b1726" media="(prefers-color-scheme: dark)">
+<meta property="og:title" content="網路工程師養成模擬器">
+<meta name="apple-mobile-web-app-title" content="網路養成">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<a class="skip" href="#main">跳到主要內容</a>
+<header class="top"><a class="brand" href="#home"><svg viewBox="0 0 32 32" width="28" height="28" aria-hidden="true"><path d="M7 9 16 23 25 9" fill="none" stroke="currentColor" stroke-width="2.5"/><circle cx="7" cy="9" r="4.5" fill="#fff" stroke="currentColor" stroke-width="2.5"/><circle cx="25" cy="9" r="4.5" fill="#fff" stroke="currentColor" stroke-width="2.5"/><circle cx="16" cy="24" r="5" fill="#ff7a1a" stroke="currentColor" stroke-width="2.5"/></svg><span>網路工程師養成模擬器</span></a>
+<nav id="nav" aria-label="主選單">
+<a href="#home" data-n="home"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h7v14H4zM13 5h7v14h-7z"/></svg>課程</a>
+<a href="#labs" data-n="labs"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5h18v14H3zM7 9l3 3-3 3M12 15h5"/></svg>實驗室</a>
+<a href="#exams" data-n="exams"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 7v5l3 2M12 3a9 9 0 1 0 .01 0"/></svg>模擬考</a>
+<a href="#review" data-n="review"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12a7 7 0 1 1 2 5M5 12l-2-3M5 12l3-2"/></svg>複習<i id="due" hidden></i></a>
+<a href="#tools" data-n="tools"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3h14v18H5zM8 7h8M8 12h2M14 12h2M8 16h2M14 16h2"/></svg>工具</a>
+</nav></header>
+<main id="main" tabindex="-1"><section class="sky band"><h1>網路工程師養成模擬器</h1><p>課程載入中…</p></section></main>
+<div id="toast" role="status" aria-live="polite"></div>
+<dialog id="dlg" aria-labelledby="dlgt"><h2 id="dlgt"></h2><p id="dlgp"></p><div class="row"><button id="dlgn" class="btn">取消</button><button id="dlgy" class="btn pri">確定</button></div></dialog>
+<dialog id="bk" aria-labelledby="bkt"><h2 id="bkt">備份與還原進度</h2><p>把下面的備份碼存起來，換裝置或換網址時貼上就能接著學。還原時會和現有進度合併，不會覆蓋。</p>
+<label class="fld">備份碼<textarea id="bkx" rows="5" spellcheck="false" autocomplete="off" maxlength="300000"></textarea></label>
+<label class="fld">或選擇備份檔<input id="bkf" type="file" accept=".json,application/json"></label><p id="bkm" role="status"></p>
+<div class="row"><button id="bkq" class="btn">關閉</button><button id="bkd" class="btn">下載備份檔</button><button id="bkc" class="btn">複製</button><button id="bki" class="btn pri">還原</button></div></dialog>
+<noscript><p class="band">這個網站需要啟用 JavaScript。</p></noscript>
+<script src="lessons-core.js"></script>
+<script src="lessons-adv.js"></script>
+<script src="lessons-wired.js"></script>
+<script src="lessons-wifi.js"></script>
+<script src="lessons-field.js"></script>
+<script src="catalog.js"></script>
+<script src="questions.js"></script>
+<script src="sim.js"></script>
+<script src="labs.js"></script>
+<script src="reference.js"></script>
+<script src="store.js"></script>
+<script src="pwa.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
