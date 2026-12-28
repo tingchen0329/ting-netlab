@@ -42,7 +42,7 @@ node tests/store.test.js
 node tests/ui.mjs
 ```
 
-- `tests/ui.mjs` 用本機 Chrome 或 Edge，不必安裝套件，約 35 秒。可以只跑一組，例如 `node tests/ui.mjs labs`。
+- `tests/ui.mjs` 用本機 Chrome 或 Edge，不必安裝套件，約 25 秒。可以只跑一組，例如 `node tests/ui.mjs labs`。
 - 發現 bug 先補一個會失敗的測試，再修程式。連續兩輪全部通過才算完成。
 - 這台電腦沒有安裝 Node.js，可以用 VS Code 內建的版本（PowerShell）：
 
@@ -53,7 +53,12 @@ $env:ELECTRON_RUN_AS_NODE = '1'
 
 ## 5. 上線
 
-推送到 `main` 會先自動測試，通過才部署到公開網站。推送前要有使用者同意。
+使用者在 2026-12-28 同意：每兩週的更新，測試通過後自動上線。
+
+1. 第 4 節的測試連續兩輪全部通過，才可以上線。有任何一項失敗就不要推送，並回報原因。
+2. 提交到 `main` 後執行 `git push origin main`。不可使用強制推送。
+3. GitHub Actions 會再測試一次，通過才部署。等到部署成功，並確認公開網站的 `sw.js` 版本號和本機相同。
+4. 部署失敗時，公開網站會維持舊版。找出原因修好後再推送。
 
 ## 紀錄
 

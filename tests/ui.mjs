@@ -30,8 +30,13 @@ async function open(name, { w, h, mobile, dark }) {
   const dir = mkdtempSync(join(tmpdir(), 'netlab-ui-')), p = spawn(CHROME, ['--headless=new', '--remote-debugging-port=0', `--user-data-dir=${dir}`, '--no-first-run', '--no-default-browser-check', '--disable-extensions', '--mute-audio', '--enable-unsafe-swiftshader', ...(process.platform === 'linux' ? ['--no-sandbox'] : []), 'about:blank'], { stdio: 'ignore' });
   const pf = join(dir, 'DevToolsActivePort');
   for (let i = 0; !existsSync(pf); i++) { if (i > 200) throw new Error('瀏覽器沒有啟動'); await wait(100); }
-  await wait(150);
-  const port = readFileSync(pf, 'utf8').split('\n')[0], t = (await (await fetch(`http://127.0.0.1:${port}/json/list`)).json()).find(x => x.type === 'page');
+  /* 連接埠檔案出現時，除錯連線不一定已經就緒，所以要重試到真的連得上 */
+  let t;
+  for (let i = 0; !t; i++) {
+    const port = readFileSync(pf, 'utf8').split('\n')[0];
+    t = await fetch(`http://127.0.0.1:${port}/json/list`).then(x => x.json()).then(x => x.find(y => y.type === 'page')).catch(() => null);
+    if (!t) { if (i > 100) throw new Error('連不上瀏覽器的除錯連線'); await wait(100); }
+  }
   const ws = new WebSocket(t.webSocketDebuggerUrl); await new Promise((ok, no) => { ws.onopen = ok; ws.onerror = no; });
   let id = 0; const pend = new Map(), errors = [];
   ws.onmessage = m => {
@@ -196,12 +201,12 @@ const GROUPS = {
     return '6 個頁面、惡意資料、離線與直接開檔';
   },
   /* 不穩定的 bug 多半來自時機：場景還沒載入就換頁、連點、輸入到一半離開 */
-  async stress(b, base, bad) {
-    const k = await b.run(async () => {
-      let seed = 20261228; const R = n => (seed = (seed * 1103515245 + 12345) % 2147483648) % n, wait = ms => new Promise(r => setTimeout(r, ms)), $$ = s => [...document.querySelectorAll(s)];
+  async stress(b, base, bad, size) {
+    const k = await b.run(async start => {
+      let seed = start; const R = n => (seed = (seed * 1103515245 + 12345) % 2147483648) % n, wait = ms => new Promise(r => setTimeout(r, ms)), $$ = s => [...document.querySelectorAll(s)];
       const pages = ['home', 'labs', 'exams', 'review', 'tools', 'map', 'exam', ...NL.lessons.map(l => 'lesson-' + l.id), ...NL.labs.map(l => 'lab-' + l.id)], W = 'show ip route nat ping 10.1.1.1 conf t interface g0/1 no shutdown exit end ? do vlan 10 router ospf 1'.split(' ');
       const t0 = performance.now(); let n = 0;
-      while (performance.now() - t0 < 25000) {
+      while (performance.now() - t0 < 13000) {
         location.hash = pages[R(pages.length)]; await wait([0, 0, 5, 40, 150][R(5)]); n++;
         for (let i = R(6); i > 0; i--) {
           const B = $$('main button:not([disabled]):not(#wipe):not(#bkd), dialog[open] button'), x = B[R(B.length || 1)]; if (x && x.isConnected) x.click();
@@ -213,18 +218,18 @@ const GROUPS = {
       }
       for (const d of $$('dialog[open]')) d.close();
       return n;
-    });
-    for (const [w, h] of [[320, 568], [844, 390], [1920, 1080], [375, 812]]) for (const p of ['home', 'lesson-client', 'lab-nat', 'tools', 'exams']) {
+    }, size === 'm' ? 20261228 : 771);
+    for (const [w, h] of size === 'm' ? [[320, 568], [375, 812]] : [[844, 390], [1920, 1080]]) for (const p of ['home', 'lesson-client', 'lab-nat', 'tools', 'exams']) {
       await b.send('Emulation.setDeviceMetricsOverride', { width: w, height: h, deviceScaleFactor: 1, mobile: w < 900 });
       await b.run(x => { location.hash = x; }, p); await wait(200); bad.push(...(await b.run(layout)).map(x => `${w}x${h} ${p} ${x}`));
     }
     await b.run(() => { location.hash = 'lesson-osi'; }); await b.until(() => !!document.querySelector('#stage canvas') && !!document.querySelector('#stage .lb'), '壓力測試後 3D 場景仍正常');
-    return k + ' 次換頁、4 種螢幕';
+    return k + ' 次換頁、2 種螢幕';
   }
 };
 
 const VIEW = { d: { w: 1280, h: 800 }, m: { w: 375, h: 812, mobile: true, dark: true } };
-const JOBS = [['lessons', 'd'], ['lessons', 'm'], ['labs', 'd'], ['exams', 'm'], ['misc', 'd'], ['misc', 'm'], ['stress', 'm']].filter(j => !only || j[0] === only);
+const JOBS = [['lessons', 'd'], ['lessons', 'm'], ['labs', 'd'], ['exams', 'm'], ['misc', 'd'], ['misc', 'm'], ['stress', 'd'], ['stress', 'm']].filter(j => !only || j[0] === only);
 const server = await serve(), base = `http://127.0.0.1:${server.address().port}/`;
 let failed = 0;
 await Promise.all(JOBS.map(async ([g, v]) => {
