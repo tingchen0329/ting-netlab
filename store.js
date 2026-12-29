@@ -19,7 +19,7 @@ window.NL = window.NL || {};
     for (const [k, w] of Object.entries(obj(r.wrong))) { const x = obj(w); if (NL.byId.has(k) && num(x.b, 0, 3) !== null && num(x.t, 0, MAX) !== null && num(x.u, reset + 1, MAX)) wrong[k] = { b: x.b, t: x.t, u: x.u }; }
     const hist = (Array.isArray(r.hist) ? r.hist : []).filter(h => h && exams.has(h.e) && num(h.s, 0, 100) !== null && num(h.n, 1, 200) && num(h.t, reset + 1, MAX)).map(h => ({ e: h.e, s: h.s, n: h.n, t: h.t })).sort((a, b) => b.t - a.t).slice(0, 30);
     const p = obj(r.pref);
-    return { reset, done: stamp(r.done, lessons), labs: stamp(r.labs, labs), wrong, hist, pref: { auto: !!p.auto, speed: [0.5, 1, 2].includes(p.speed) ? p.speed : 1, last: lessons.has(p.last) ? p.last : '' } };
+    return { reset, done: stamp(r.done, lessons), labs: stamp(r.labs, labs), wrong, hist, pref: { auto: !!p.auto, speed: [0.5, 1, 2].includes(p.speed) ? p.speed : 1, last: lessons.has(p.last) ? p.last : '', music: p.music !== false } };
   }
   function merge(a, b) {
     const m = { reset: Math.max(a.reset, b.reset), done: { ...b.done, ...a.done }, labs: { ...b.labs, ...a.labs }, wrong: { ...b.wrong }, hist: [], pref: { ...a.pref, last: a.pref.last || b.pref.last } };

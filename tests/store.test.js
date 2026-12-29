@@ -14,4 +14,6 @@ S.done('done', 'vlan'); S.restore(b); assert.ok(S.s.done.vlan, '還原不可蓋�
 for (const x of ['', 'x', '{}', '[]', 'null', '{"app":"other"}']) assert.equal(S.restore(x), false);
 S.restore('{"app":"netlab","data":{"done":{"__proto__":1,"<img>":5},"hist":[{"e":"encor","s":"<b>","n":1,"t":1}],"wrong":{"zz":{"b":0,"t":1,"u":1}}}}');
 assert.ok(!('<img>' in S.s.done) && !S.s.wrong.zz && S.s.hist.every(h => typeof h.s === 'number') && ({}).polluted === undefined);
+assert.equal(S.s.pref.music, true, '背景音樂預設開啟');
+S.s.pref.music = false; S.save(); S.restore(b); S.reset(); assert.equal(S.s.pref.music, false, '還原或清除進度不可改變音樂開關');
 console.log('store 測試通過');

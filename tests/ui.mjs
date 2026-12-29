@@ -1,7 +1,7 @@
 /* 瀏覽器回歸測試：用本機 Chrome／Edge 的 DevTools 協定實際操作網站，不需要安裝任何套件。
    用法：node tests/ui.mjs [分組]
    分組：lessons（每課每一步）、labs（每個實驗照解答輸入）、exams（每種模擬考）、misc（其他頁面、離線、惡意輸入）、
-         stress（快速切換頁面、連點、亂打指令、改變視窗大小）
+         music（背景音樂的播放、關閉、記住設定與音質）、stress（快速切換頁面、連點、亂打指令、改變視窗大小）
    不指定分組時，各組同時執行。找不到瀏覽器時，用環境變數 CHROME 指定路徑。 */
 import { spawn } from 'node:child_process';
 import { createServer } from 'node:http';
@@ -200,6 +200,36 @@ const GROUPS = {
     await b.run(() => { location.hash = 'lesson-mgmt'; }); await b.until(() => !!document.querySelector('#stage canvas'), 'file: 模式的 3D 場景');
     return '6 個頁面、惡意資料、離線與直接開檔';
   },
+  /* 背景音樂：預設開啟、點畫面後播放、按鈕可關閉並記住、切到背景時暫停 */
+  async music(b, base, bad) {
+    const click = async sel => {
+      const p = await b.run(s => { const r = document.querySelector(s).getBoundingClientRect(); return { x: r.x + r.width / 2, y: r.y + r.height / 2 }; }, sel);
+      for (const type of ['mousePressed', 'mouseReleased']) await b.send('Input.dispatchMouseEvent', { type, ...p, button: 'left', clickCount: 1 });
+    };
+    const is = (s, what) => b.until(`() => document.querySelector('#bgm').dataset.s === '${s}'`, '音樂：' + what);
+    const hide = v => b.run(v => { Object.defineProperty(document, 'hidden', { configurable: true, get: () => v }); document.dispatchEvent(new Event('visibilitychange')); }, v);
+    if (await b.run(() => document.querySelector('#bgm').dataset.s === 'off')) bad.push('音樂預設不是開啟');
+    await click('main h1'); await is('on', '點畫面後播放');
+    await hide(true); await is('wait', '切到背景時暫停');
+    await hide(false); await is('on', '回到前景時繼續');
+    await click('#bgm'); await is('off', '按鈕關閉');
+    await b.blank(); await b.go(base); await click('main h1'); await wait(300);
+    if (await b.run(() => document.querySelector('#bgm').dataset.s !== 'off')) bad.push('關閉音樂後，重新開啟又播放了');
+    await click('#bgm'); await is('on', '按鈕重新開啟');
+    for (let i = 0; i < 7; i++) await click('#bgm');
+    await wait(600); await is('off', '連點後的狀態正確');
+    /* 每一段：不可破音或無聲，回音要在結尾前消失，否則接縫會有雜音 */
+    const parts = await b.run(async () => {
+      const out = [];
+      for (let k = 0; k < NL.music.parts; k++) {
+        const d = (await NL.music.render(k)).getChannelData(0), rms = a => Math.sqrt(a.reduce((x, v) => x + v * v, 0) / a.length);
+        out.push({ peak: d.reduce((x, v) => Math.max(x, Math.abs(v)), 0), rms: rms(d), end: rms(d.subarray(-3200)) });
+      }
+      return out;
+    });
+    parts.forEach((x, k) => { if (!(x.peak < 1 && x.peak > 0.2 && x.rms > 0.03 && x.end < 0.001)) bad.push(`音樂第 ${k + 1} 段音量異常 ${JSON.stringify(x)}`); });
+    return parts.length + ' 段音樂';
+  },
   /* 不穩定的 bug 多半來自時機：場景還沒載入就換頁、連點、輸入到一半離開 */
   async stress(b, base, bad, size) {
     const k = await b.run(async start => {
@@ -229,7 +259,7 @@ const GROUPS = {
 };
 
 const VIEW = { d: { w: 1280, h: 800 }, m: { w: 375, h: 812, mobile: true, dark: true } };
-const JOBS = [['lessons', 'd'], ['lessons', 'm'], ['labs', 'd'], ['exams', 'm'], ['misc', 'd'], ['misc', 'm'], ['stress', 'd'], ['stress', 'm']].filter(j => !only || j[0] === only);
+const JOBS = [['lessons', 'd'], ['lessons', 'm'], ['labs', 'd'], ['exams', 'm'], ['misc', 'd'], ['misc', 'm'], ['music', 'd'], ['music', 'm'], ['stress', 'd'], ['stress', 'm']].filter(j => !only || j[0] === only);
 const server = await serve(), base = `http://127.0.0.1:${server.address().port}/`;
 let failed = 0;
 await Promise.all(JOBS.map(async ([g, v]) => {

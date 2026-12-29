@@ -12,6 +12,7 @@
   let leave = null, toastT = 0;
 
   const toast = t => { const e = $('#toast'); e.textContent = t; e.classList.add('on'); clearTimeout(toastT); toastT = setTimeout(() => e.classList.remove('on'), 2600); };
+  NL.toast = toast;
   const ask = (t, p, yes) => new Promise(done => {
     const d = $('#dlg'); $('#dlgt').textContent = t; $('#dlgp').textContent = p; $('#dlgy').textContent = yes;
     const end = v => { d.onclose = null; d.close(); done(v); };
