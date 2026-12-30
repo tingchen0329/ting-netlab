@@ -18,7 +18,7 @@
 
 預設開啟，在第一次點畫面或按鍵時開始播放（瀏覽器規定）。按選單的「音樂」可以關閉，設定會記住。切到其他分頁或 App 時自動暫停。
 
-曲目：[Uplifting Acoustic Guitar And Piano](https://freemusicarchive.org/music/fretbound/acoustic-background-music/uplifting-acoustic-guitar-and-piano/)，作者 Music for Creators，採用 [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) 授權，已調整音量並重新壓縮。換曲子時，取代 `music.mp3`，並更新首頁最下方、本段與 `licenses/music.txt` 的標示。
+曲目：[Uplifting Acoustic Guitar And Piano](https://freemusicarchive.org/music/fretbound/acoustic-background-music/uplifting-acoustic-guitar-and-piano/)，作者 Music for Creators，採用 [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) 授權，已調整音量、剪去結尾空白並重新壓縮。換曲子時，取代 `music.mp3`，並更新首頁最下方、本段與 `licenses/music.txt` 的標示。
 
 ## 修改網站
 
