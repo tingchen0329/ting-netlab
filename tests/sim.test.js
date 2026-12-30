@@ -1,3 +1,5 @@
+/* 模擬器測試：每個實驗照解答要過關、存檔可還原、show 指令不當機、NAT／ACL／路由行為，最後用固定亂數輸入 12 萬行指令。
+   用法：node tests/sim.test.js [實驗代號 "設備|指令" …]，後面的參數會在解答完成後執行並印出結果 */
 global.window=globalThis;const A=require('path').join(__dirname,'..','/');
 require(A+'sim.js');require(A+'labs.js');
 let bad=0;const T=(c,m)=>{if(!c){bad++;console.log('FAIL',m)}};
@@ -38,6 +40,19 @@ for(const d of NL.labs){const L=new NL.Lab(d);for(let i=0;i<2;i++)for(const[k,t]
   const d=NL.labs.find(l=>l.id==='floating'),L=new NL.Lab(d);for(const[k,t]of Object.entries(d.sol))t.split('\n').forEach(c=>L.dev[k].exec(c));
   T(/via 10\.0\.21\.2/.test(L.dev.R1.exec('show ip route').out),'主線中斷要走備援');['conf t','interface g0/1','no shutdown','end'].forEach(c=>L.dev.R1.exec(c));
   const o=L.dev.R1.exec('show ip route').out;T(/via 10\.0\.12\.2/.test(o)&&!/via 10\.0\.21\.2/.test(o),'主線恢復要換回');
+}
+// 移除設定、存檔與查表指令
+{
+  const L=new NL.Lab(NL.labs.find(l=>l.id==='basic')),R=L.dev.R1,run=(d,t)=>t.split('|').map(c=>{const r=d.exec(c);T(!r.err,'指令 '+c+'：'+r.out);return r}).pop();
+  T(run(R,'en').said==='enable'&&run(R,'conf t').said==='configure terminal','縮寫要還原成完整指令');
+  run(R,'access-list 1 permit host 10.1.10.5|access-list 1 deny any|username admin privilege 15 secret Practice123');T(/access-list 1 /.test(R.running()),'標準 ACL 沒有寫進設定');
+  run(R,'no access-list 1|no username admin');T(!/access-list 1 |username admin/.test(R.running()),'no 之後設定還在');T(R.exec('nonsense').err,'錯誤指令要回報');
+  run(R,'interface g0/0|ip address 10.1.10.1 255.255.255.0|no shutdown|end|write');
+  T(!/10\.1\.10\.1/.test(L.dev.PC1.exec('arp -a').out),'還沒通訊時 ARP 表是空的');T(L.dev.PC1.exec('ping 10.1.10.1').ok,'PC1 要能 ping 到閘道');
+  T(/10\.1\.10\.1/.test(L.dev.PC1.exec('arp -a').out)&&/10\.1\.10\.5/.test(run(R,'show ip arp').out),'通訊後要學到 ARP');
+  const V=new NL.Lab(NL.labs.find(l=>l.id==='vlan'));for(const[k,t]of Object.entries(V.def.sol))t.split('\n').forEach(c=>V.dev[k].exec(c));
+  const pc=Object.values(V.dev).filter(x=>x.kind==='pc'),sw=Object.values(V.dev).find(x=>/SW/.test(x.name));for(const a of pc)for(const b of pc)if(a!==b)V.ping(a.name,V.def.devs[b.name].ip.split('/')[0]);
+  sw.exec('end');T(/DYNAMIC/i.test(run(sw,'show mac address-table').out),'交換器要學到 MAC');run(sw,'clear mac address-table dynamic');T(!/DYNAMIC/i.test(run(sw,'show mac address-table').out),'清空後 MAC 表要是空的');
 }
 // 模糊測試
 const W='show ip ospf route int interface g0/0 g0/1 g0/0.10 vlan 10 20 no switchport mode access trunk allowed add all lag 1 1/1/1 1/1/2 router bgp 65001 vsf member secondary-member link 1 2/1/25 aaa authentication dot1x default group radius server key mab open network neighbor 10.1.1.1 255.255.255.0 0.0.0.255 area 0 shutdown exit end conf t do ping address encapsulation dot1q permit deny any host eq 22 access-list extended X <script> ? 999999999999 standby priority preempt channel-group active range - , 10-20 passive-interface default hostname routing secret __proto__ constructor po1 lo0 loopback 0 10.1.1.1/24 ip name description wlan HOME policy PP wireless profile tag site flex ap 0011.2233.4455 security wpa wpa3 sae akm psk set-key ascii local-site central switching port-security maximum snooping dhcp inspection arp trust dhcpv4-snooping port-access nat inside outside source static overload access-list tacacs login scp enable clear translation *'.split(' ');

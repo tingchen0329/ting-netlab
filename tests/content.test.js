@@ -1,5 +1,7 @@
+/* 內容檢查：課程、動畫路徑、題庫、實驗、考綱、官方文件、新手路線與指令說明都要完整且互相對得上。
+   用法：node tests/content.test.js */
 global.window=globalThis;const A=require('path').join(__dirname,'..','/');
-for(const f of ['lessons-core','lessons-adv','lessons-wired','lessons-wifi','lessons-field','lessons-ccna','catalog','questions','sim','labs','reference'])require(A+f+'.js');
+for(const f of ['lessons-core','lessons-start','lessons-adv','lessons-wired','lessons-wifi','lessons-field','lessons-ccna','catalog','questions','sim','labs','reference','guide','explain'])require(A+f+'.js');
 let bad=0;const T=(c,m)=>{if(!c){bad++;console.log('FAIL',m)}};
 const ids=new Set();
 for(const l of NL.lessons){T(!ids.has(l.id),'dup '+l.id);ids.add(l.id);
@@ -29,5 +31,21 @@ for(const [d,t,x,h,s] of NL.news){T(/^\d{4}-\d\d-\d\d$/.test(d)&&t&&x&&K.has(s),
 for(const r of NL.gear)T(r.length===4&&K.has(r[3]),'gear '+r[0]);
 for(const r of NL.certs)T(r.length===4,'cert '+r[0]);
 const cited=new Set([...used,...NL.news.map(n=>n[4]),...NL.gear.map(g=>g[3])]);
+// 新手路線：項目存在、不重複，先備課程一定排在前面
+{const P=NL.path.flatMap(p=>p.items),pos=new Map(P.map((x,i)=>[x.kind+':'+x.id,i]));T(pos.size===P.length,'新手路線有重複項目');
+ for(const x of P)T({lesson:NL.lessons,lab:NL.labs,exam:NL.exams}[x.kind].some(y=>y.id===x.id),'新手路線 '+x.kind+' '+x.id);
+ for(const x of P)if(x.kind==='lesson')for(const p of NL.pre[x.id]||[])T(pos.get('lesson:'+p)<pos.get('lesson:'+x.id),`新手路線 ${x.id} 排在先備課程 ${p} 前面`);
+ for(const x of P)if(x.kind==='lab'){const l=NL.labs.find(y=>y.id===x.id).lesson;T(pos.get('lesson:'+l)<pos.get('lab:'+x.id),`新手路線 實驗 ${x.id} 排在課程 ${l} 前面`)}
+ const cyc=(id,seen)=>seen.includes(id)||(NL.pre[id]||[]).some(p=>cyc(p,[...seen,id]));
+ for(const l of NL.lessons){T(l.id==='start'||NL.pre[l.id],l.id+' 沒有先備課程');for(const p of NL.pre[l.id]||[])T(ids.has(p),l.id+' 先備 '+p);T(!cyc(l.id,[]),l.id+' 先備課程繞圈')}
+ for(const k in NL.pre)T(ids.has(k),'先備課程代號 '+k);
+ // 路線上的課程與所有實驗解答，每一行指令都要有白話說明
+ const need=new Map();for(const l of NL.lessons)if(pos.has('lesson:'+l.id))for(const k of['ios','cx'])if(l.cli[k])for(const c of l.cli[k].split('\n'))need.set(c.trim(),l.id);
+ for(const d of NL.labs)for(const t of Object.values(d.sol))for(const c of t.split('\n'))need.set(c.trim(),d.id);
+ for(const[c,w]of need)T(!c||/^[!#]/.test(c)||NL.explain(c),`${w} 沒有指令說明：${c}`);T(![...need.keys()].some(c=>/\$\d|undefined/.test(NL.explain(c))),'指令說明有沒填到的欄位');
+ const names=[...NL.basics,...NL.terms].map(t=>t[0]);T(new Set(names).size===names.length,'名詞重複 '+names.find((n,i)=>names.indexOf(n)!==i));}
+// 用到的封包組成都要有圖例
+{const src=require('fs').readFileSync(A+'scene.js','utf8'),L=new Set([...src.slice(src.indexOf('const LAYER'),src.indexOf('const SEP')).matchAll(/(\w+): \[0x/g)].map(m=>m[1]));
+ for(const l of NL.lessons)for(const s of l.steps)for(const f of(s[3]||[]).flat())for(const k of f.L||[])T(L.has(k),l.id+' 封包組成沒有圖例 '+k)}
 console.log('文件',K.size,'未使用',[...K].filter(k=>!cited.has(k)&&!NL.blue.some(b=>b.src===k)),'最終問題',bad);
 process.exitCode = bad ? 1 : 0;
