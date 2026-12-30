@@ -5,7 +5,8 @@ import { createHash } from 'node:crypto';
 import { readdirSync, readFileSync, writeFileSync } from 'node:fs';
 
 const root = new URL('../', import.meta.url);
-const files = readdirSync(root).filter(f => /\.(html|css|js|woff2|png|svg|mp3|webmanifest)$/.test(f) && f !== 'sw.js').sort();
+/* 音檔只收 music.mp3，資料夾裡的原始音檔不會被放進網站 */
+const files = readdirSync(root).filter(f => /\.(html|css|js|woff2|png|svg|webmanifest)$|^music\.mp3$/.test(f) && f !== 'sw.js').sort();
 const hash = createHash('sha256');
 for (const f of files) hash.update(f).update(readFileSync(new URL(f, root)));
 const out = `'use strict';
