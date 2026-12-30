@@ -2,7 +2,9 @@
 /* 網路模擬器：解析 Cisco IOS／Aruba AOS-CX 指令，並由設定推算 L2、L3、OSPF、BGP、HSRP 與 ACL 的結果。 */
 window.NL = window.NL || {};
 {
-  /* ---------- 位址工具 ---------- */
+  /* ---------- 位址工具 ----------
+     位址在內部一律用整數計算：ip2n 文字轉整數（格式錯誤回傳 null）、n2ip 整數轉文字、maskLen 遮罩轉長度、lenMask 長度轉遮罩、
+     net 取網段起點、inWild 反向遮罩比對、vlans「10,20-30」轉集合、vtext 集合轉回文字 */
   const ip2n = s => { const p = String(s).split('.'); if (p.length !== 4 || !p.every(x => /^\d{1,3}$/.test(x) && +x < 256)) return null; return p.reduce((a, x) => a * 256 + +x, 0); };
   const n2ip = n => [24, 16, 8, 0].map(b => Math.floor(n / 2 ** b) % 256).join('.');
   const maskLen = s => { const n = ip2n(s); if (n === null) return null; const b = n.toString(2).padStart(32, '0'); return /^1*0*$/.test(b) ? b.replace(/0/g, '').length : null; };
@@ -12,7 +14,8 @@ window.NL = window.NL || {};
   const vlans = s => { const out = new Set(); for (const p of s.split(',')) { const m = p.match(/^(\d+)(?:-(\d+))?$/); if (!m) return null; const a = +m[1], b = +(m[2] || a); if (a < 1 || b > 4094 || a > b) return null; for (let i = a; i <= b; i++) out.add(i); } return out; };
   const vtext = set => { const a = [...set].sort((x, y) => x - y), o = []; for (let i = 0; i < a.length; i++) { let j = i; while (a[j + 1] === a[j] + 1) j++; o.push(j > i ? (j > i + 1 ? a[i] + '-' + a[j] : a[i] + ',' + a[j]) : '' + a[i]); i = j; } return o.join(','); };
 
-  /* ---------- 介面名稱 ---------- */
+  /* ---------- 介面名稱 ----------
+     ifName：把縮寫（g0/1、po1、vlan 10）換成完整名稱，不合法時回傳 null */
   const IOS_IF = [['GigabitEthernet', 'Gi'], ['Vlan', 'Vl'], ['Loopback', 'Lo'], ['Port-channel', 'Po']];
   const CX_IF = ['vlan', 'lag', 'loopback'];
   const ifName = (os, word, num) => {
@@ -26,6 +29,9 @@ window.NL = window.NL || {};
     if (k[0] === 'GigabitEthernet' ? !/^\d+\/\d+(\/\d+)?(\.\d+)?$/.test(num) : !/^\d+$/.test(num)) return null;
     return k[0] + num;
   };
+  /* MAC 的顯示格式：Cisco 用點、Aruba 用冒號、Windows 用減號 */
+  const macText = (m, os) => (os === 'cx' || os === 'pc' ? m.replace(/\./g, '').match(/../g).join(os === 'cx' ? ':' : '-') : m);
+  /* 介面簡稱，例如 GigabitEthernet0/1 → Gi0/1 */
   const shortIf = n => { const k = IOS_IF.find(x => n.startsWith(x[0])); return k ? k[1] + n.slice(k[0].length) : n; };
 
   /* ---------- 指令文法 ----------
@@ -50,9 +56,9 @@ window.NL = window.NL || {};
   const SHOW = ['show running-config', 'show running-config interface <if>', 'show ip interface brief', 'show interfaces status', 'show ip route', 'show version'];
   const G = {
     ios: {
-      exec: ['enable', 'disable', 'configure terminal', 'exit', 'ping <ip>', 'ping <ip> source <if>', 'traceroute <ip>', 'write memory', 'copy running-config startup-config', 'terminal length <0-512>', ...SHOW, 'show vlan', 'show vlan brief', 'show interfaces trunk', 'show ip ospf neighbor', 'show ip protocols', 'show etherchannel summary', 'show standby brief', 'show ip bgp summary', 'show ip bgp', 'show ip access-lists', 'show ip ssh', 'show spanning-tree summary', 'show port-security', 'show ip dhcp snooping', 'show access-session', 'show ip nat translations', 'clear ip nat translation *', 'show tacacs'],
+      exec: ['enable', 'disable', 'configure terminal', 'exit', 'ping <ip>', 'ping <ip> source <if>', 'traceroute <ip>', 'write', 'write memory', 'copy running-config startup-config', 'terminal length <0-512>', ...SHOW, 'show interfaces <if>', 'show ip arp', 'show arp', 'show mac address-table', 'show mac address-table dynamic', 'clear mac address-table dynamic', 'show vlan', 'show vlan brief', 'show interfaces trunk', 'show ip ospf neighbor', 'show ip protocols', 'show etherchannel summary', 'show standby brief', 'show ip bgp summary', 'show ip bgp', 'show ip access-lists', 'show ip ssh', 'show spanning-tree summary', 'show port-security', 'show ip dhcp snooping', 'show access-session', 'show ip nat translations', 'clear ip nat translation *', 'show tacacs'],
       config: ['hostname | <word>', 'enable secret | <word>', 'username <word> privilege <0-15> secret | <word>', 'username <word> secret | <word>', 'ip domain name | <word>', 'ip domain-name | <word>', 'ip domain lookup |!', 'crypto key generate rsa modulus <512-4096>', 'ip ssh version | <1-2>', 'service password-encryption |', 'ip routing |', 'aaa new-model |', 'banner motd | <line>', 'spanning-tree mode | rapid-pvst', 'spanning-tree mode | pvst', 'spanning-tree mode | mst', 'spanning-tree vlan <vlans> priority | <0-61440>', 'spanning-tree vlan <vlans> root | primary', 'ip dhcp snooping |', 'ip dhcp snooping vlan | <vlans>', 'ip arp inspection vlan | <vlans>', 'aaa authentication dot1x default | group radius', 'aaa authorization network default | group radius', 'aaa accounting dot1x default | start-stop group radius', 'dot1x system-auth-control |', 'radius server <word>', 'tacacs server <word>', 'aaa authentication login default | group tacacs+ local', 'aaa authentication login default | local', 'aaa authorization exec default | group tacacs+ local', 'aaa authorization exec default | local', 'aaa accounting exec default | start-stop group tacacs+', 'ip scp server enable |',
-        'access-list <1-99> permit <ip> <wild> |', 'access-list <1-99> permit any |', 'access-list <1-99> deny <ip> <wild> |', 'access-list <1-99> deny any |', 'ip nat inside source list <word> interface <if> overload |', 'ip nat inside source static <ip> <ip> |',
+        'access-list <1-99> permit <ip> <wild> |', 'access-list <1-99> permit any |', 'access-list <1-99> permit host <ip> |', 'access-list <1-99> deny <ip> <wild> |', 'access-list <1-99> deny any |', 'access-list <1-99> deny host <ip> |', 'ip nat inside source list <word> interface <if> overload |', 'ip nat inside source static <ip> <ip> |',
         'ip route <ip> <mask> <ip> |', 'ip route <ip> <mask> <ip> | <1-255>', 'vlan <vlan>', 'interface <if>', 'interface range <ifrange>', 'router ospf <1-65535>', 'router bgp <1-4294967295>', 'ip access-list extended <word>', 'line vty <0-15> <0-15>', 'line console <0-0>', 'exit', 'end'],
       if: IF_IOS, vlan: ['name | <word>'],
       ospf: ['router-id | <ip>', 'network <ip> <wild> area <area> |', 'area <area> stub |', 'area <area> stub no-summary |', 'passive-interface default |', 'passive-interface <if> |!', 'default-information originate |', 'auto-cost reference-bandwidth | <1-4294967>'],
@@ -60,7 +66,7 @@ window.NL = window.NL || {};
       acl: [...ACE, 'remark <line> |'], line: ['login local |', 'login |', 'transport input | ssh', 'transport input | telnet', 'transport input | all', 'transport input | none', 'exec-timeout | <0-35791> <0-2147483>', 'logging synchronous |', 'password | <word>'], rad: ['address ipv4 | <ip> auth-port <1-65535> acct-port <1-65535>', 'key | <word>'], tac: ['address ipv4 | <ip>', 'key | <word>', 'timeout | <1-1000>', 'single-connection |']
     },
     cx: {
-      exec: ['enable', 'configure terminal', 'exit', 'ping <ip>', 'traceroute <ip>', 'write memory', 'copy running-config startup-config', 'show running-config', 'show running-config interface <if>', 'show ip interface brief', 'show interface brief', 'show ip route', 'show version', 'show vlan', 'show ip ospf neighbors', 'show lacp interfaces', 'show vsf'],
+      exec: ['enable', 'configure terminal', 'exit', 'ping <ip>', 'traceroute <ip>', 'write memory', 'copy running-config startup-config', 'show running-config', 'show running-config interface <if>', 'show ip interface brief', 'show interface brief', 'show interface <if>', 'show arp', 'show mac-address-table', 'show ip route', 'show version', 'show vlan', 'show ip ospf neighbors', 'show lacp interfaces', 'show vsf'],
       config: ['hostname | <word>', 'dhcpv4-snooping |', 'vsf member <1-10>', 'vsf secondary-member | <2-10>', 'vsf split-detect | mgmt', 'vlan <vlan>', 'interface <if>', 'router ospf <1-63>', 'ip route <cidr> <ip> |', 'ip route <cidr> <ip> distance | <1-255>', 'exit', 'end'],
       if: IF_CX, vlan: ['name | <word>', 'dhcpv4-snooping |', 'arp inspection |'], ospf: ['router-id | <ip>', 'area <area> |', 'default-information originate |', 'passive-interface default |'], vsf: ['link 1 | <cxport>', 'link 2 | <cxport>']
     }
@@ -88,23 +94,30 @@ window.NL = window.NL || {};
     return { tok, key: k < 0 ? -1 : k, keep, src: s };
   }));
 
+  /* ================= 單一設備 =================
+     設定存在 cfg：區段名稱 → 設定行，例如 'interface Vlan10' → ['ip address …']，空字串是全域設定。
+     其他狀態（介面通斷、路由、鄰居）都由設定即時推算，不另外保存。 */
   class Device {
     constructor(name, def, lab) {
       this.name = name; this.lab = lab; this.os = def.os || 'ios'; this.kind = def.kind; this.host = name;
+      this.arp = new Map(); /* 學到的鄰居：IP → MAC */
       this.cfg = new Map([['', []]]); this.ports = [...(def.ports || [])]; this.flags = {}; this.saved = null; this.xlate = [];
       this.mode = 'user'; this.sect = ''; this.many = null;
       if (def.kind === 'pc') { this.ip = def.ip; this.gw = def.gw; this.mode = 'pc'; return; }
       for (const p of this.ports) this.cfg.set('interface ' + p, def.kind === 'rt' ? ['shutdown'] : []);
       if (def.kind === 'sw') this.cfg.set('vlan 1', []);
     }
+    /* 套用實驗的初始設定，然後回到登入前的狀態 */
     boot(init) {
       if (init) { this.mode = 'config'; for (const l of init.trim().split('\n')) { const r = this.exec(l.trim(), true); if (r.err) throw new Error(`${this.lab.id} ${this.name} 初始設定錯誤：${l} → ${r.out}`); } }
       if (this.kind !== 'pc') this.mode = 'user';
       this.sect = ''; this.many = null;
     }
+    /* 讀設定：lines 整個區段、val 某個前綴後面的值、has 是否有完全相同的一行 */
     lines(sect) { return this.cfg.get(sect) || []; }
     val(sect, prefix) { const l = this.lines(sect).find(x => x === prefix || x.startsWith(prefix + ' ')); return l === undefined ? null : l.slice(prefix.length).trim(); }
     has(sect, line) { return this.lines(sect).includes(line); }
+    /* 提示字元，依廠牌與模式變化 */
     prompt() {
       if (this.mode === 'pc') return 'C:\\>';
       const cx = this.os === 'cx';
@@ -136,9 +149,12 @@ window.NL = window.NL || {};
       }
       const full = pool.filter(p => p.s.tok.length === k);
       if (full.length) return { spec: full[0].s, args: full[0].args, out: full[0].out };
-      if (neg) { const p = pool.find(x => x.s.key >= 0 && k >= x.s.key); if (p) return { spec: p.s, args: p.args, out: p.out }; }
+      if (neg) { const p = pool.find(x => x.s.key >= 0 && k >= x.s.key); if (p) return { spec: p.s, args: p.args, out: p.out };
+        /* 沒打到識別鍵，但已經指定對象時，刪除該對象的所有設定，例如 no access-list 1、no username admin */
+        const q = pool.find(x => x.s.key >= 0 && x.args.length); if (q) return { spec: q.s, args: q.args, out: q.out }; }
       return { err: 'incomplete' };
     }
+    /* 檢查第 i 個字是否符合參數種類 t；回傳 {v 值, n 用掉幾個字} 或 null */
     arg(t, w, i) {
       const x = w[i], one = v => (v === null || v === undefined ? null : { v, n: 1 });
       const r = t.match(/^(\d+)-(\d+)$/);
@@ -173,11 +189,12 @@ window.NL = window.NL || {};
       }
     }
 
+    /* 按 ? 的結果：[關鍵字, 說明] 清單 */
     help(text) {
       const w = text.trimStart().split(/\s+/); let last = '';
       if (!/\s$/.test(text)) last = w.pop() || ''; else w.pop();
       let mode = this.mode === 'user' ? 'exec' : this.mode, neg = false;
-      if (mode === 'pc') return [['ping', '測試連線'], ['tracert', '追蹤路徑'], ['ipconfig', '顯示 IP 設定']].filter(x => x[0].startsWith(last.toLowerCase()));
+      if (mode === 'pc') return [['ping', '測試連線'], ['tracert', '追蹤路徑'], ['ipconfig', '顯示 IP 設定'], ['arp', '輸入 arp -a 顯示 ARP 表']].filter(x => x[0].startsWith(last.toLowerCase()));
       if (w[0] === 'do' && mode !== 'exec') { w.shift(); mode = 'exec'; } else if (w[0] === 'no' && mode !== 'exec') { w.shift(); neg = true; }
       const found = new Map();
       const scan = m => { for (const s of specs(this.os, m)) {
@@ -196,13 +213,17 @@ window.NL = window.NL || {};
       if (mode !== 'exec' && !w.length && !neg) for (const x of ['no', 'do', 'exit', 'end']) if (x.startsWith(last)) found.set(x, '');
       return [...found].sort((a, b) => (a[0] < b[0] ? -1 : 1));
     }
+    /* 按 Tab 補齊；只有一個可能時才補 */
     complete(text) {
       if (/\s$/.test(text) || !text) return text;
       const o = this.help(text).filter(x => /^[a-z]/.test(x[0]));
       return o.length === 1 ? text.replace(/\S+$/, o[0][0]) + ' ' : text;
     }
 
-    exec(raw, quiet) {
+    /* 執行一行指令。回傳 { out 輸出, err 是否錯誤, said 補齊縮寫後的完整指令 }；ping 與 traceroute 另有 net、ok、path */
+    exec(raw, quiet) { this.said = ''; const r = this.dispatch(raw, quiet); return r.err || !this.said ? r : { ...r, said: this.said }; }
+    /* 依目前模式決定指令交給誰處理。子模式不認得的指令，會再用全域設定模式試一次（和真實設備相同） */
+    dispatch(raw, quiet) {
       const line = raw.replace(/[\u0000-\u001f\u007f]/g, ' ').trim().slice(0, 300);
       if (!line || line[0] === '!') return { out: '' };
       const words = line.split(/\s+/);
@@ -224,6 +245,7 @@ window.NL = window.NL || {};
       const g = this.parse(body, 'config', neg);
       return g.err ? this.fail(g, words, neg) : this.global(g, neg, quiet);
     }
+    /* 產生和真實設備相同的錯誤訊息，後面加上中文提示 */
     fail(p, words, neg) {
       if (p.err === 'ambiguous') return { err: 1, out: `% Ambiguous command:  "${words.join(' ')}"\n（縮寫太短，有兩個以上的指令符合，請多打幾個字母）` };
       if (p.err === 'incomplete') return { err: 1, out: '% Incomplete command.\n（指令還沒打完，按 ? 看接下來要填什麼）' };
@@ -233,9 +255,11 @@ window.NL = window.NL || {};
       return { err: 1, out: ' '.repeat(Math.min(pad, 60)) + "^\n% Invalid input detected at '^' marker.\n" + tip };
     }
 
+    /* 進入子模式，區段不存在就建立 */
     enter(sect, mode) { if (!this.cfg.has(sect)) this.cfg.set(sect, []); this.sect = sect; this.mode = mode; this.many = null; }
+    /* 全域設定模式：進入子模式，或直接寫入全域設定 */
     global(p, neg, quiet) {
-      const o = p.out, cmd = o.join(' ');
+      const o = p.out, cmd = o.join(' '); this.said = (neg ? 'no ' : '') + cmd;
       if (cmd === 'exit' || cmd === 'end') { this.mode = 'exec'; return { out: '' }; }
       if (p.spec.key >= 0) { this.sect = ''; return this.write(p, neg, quiet); }
       if (o[0] === 'crypto') { if (neg) { this.flags.rsa = 0; return { out: '' }; } if (this.host === this.name && !this.lines('').some(l => l.startsWith('hostname'))) return { err: 1, out: '% Please define a hostname other than Router.\n（先設定 hostname）' }; if (!this.lines('').some(l => /^ip domain[ -]name/.test(l))) return { err: 1, out: '% Please define a domain-name first.\n（先設定 ip domain name）' }; this.flags.rsa = +p.args[0]; return { out: `% Generating ${p.args[0]} bit RSA keys, keys will be non-exportable...\n[OK]` }; }
@@ -267,8 +291,9 @@ window.NL = window.NL || {};
       this.enter(sect, mode);
       return { out: '' };
     }
+    /* 把一行設定寫進目前的區段（interface range 會寫進每一個） */
     write(p, neg, quiet) {
-      const s = p.spec, key = p.out.slice(0, s.key).join(' ');
+      const s = p.spec, key = p.out.slice(0, s.key).join(' '); this.said = (neg ? 'no ' : '') + p.out.join(' ');
       let line = p.out.join(' '), out = '';
       if (/ secret$/.test(key) || key === 'password' || key === 'key' || key === 'security wpa psk set-key ascii 0') line = neg ? line : key + (key.startsWith('security') ? '' : /^(password|key)$/.test(key) ? ' 7' : ' 9') + ' <已加密>';
       for (const sect of this.many || [this.sect]) {
@@ -299,7 +324,9 @@ window.NL = window.NL || {};
       }
       return { out };
     }
+    /* 寫入一行；識別鍵相同的舊設定會被取代 */
     set(L, key, line, exact) { const i = L.findIndex(x => x === line || !exact && (x === key || x.startsWith(key + ' '))); if (i >= 0) L[i] = line; else if (key === 'switchport trunk encapsulation') L.unshift(line); /* 要排在 mode trunk 前面，設定貼回設備時才不會被拒絕 */ else L.push(line); }
+    /* 寫入前的合理性檢查，有問題就回傳錯誤訊息 */
     check(sect, line) {
       if (line.startsWith('ip address ')) {
         const [, , a, m] = line.split(' '), [n, l] = this.os === 'cx' ? [ip2n(a.split('/')[0]), +a.split('/')[1]] : [ip2n(a), maskLen(m)];
@@ -315,7 +342,9 @@ window.NL = window.NL || {};
       if (line.startsWith('vlan ') && this.os === 'cx' && !this.l2(sect.slice(10))) return '% 這個埠是 L3 模式，請先輸入 no routing';
       return '';
     }
+    /* 刪除區段裡符合樣式的設定 */
     strip(sect, re) { this.cfg.set(sect, this.lines(sect).filter(x => !re.test(x))); }
+    /* 設定寫入後的連帶動作，例如自動建立 VLAN 或 Port-channel */
     after(sect, line, p) {
       if (line.startsWith('hostname ')) this.host = p.args[0];
       const v = line.match(/^switchport access vlan (\d+)$/); if (v && !this.cfg.has('vlan ' + v[1])) this.cfg.set('vlan ' + v[1], []);
@@ -323,21 +352,24 @@ window.NL = window.NL || {};
     }
 
     /* ---------- 執行模式 ---------- */
+    /* 特權模式的指令：查看、測試、存檔 */
     run(words, mode) {
       const p = this.parse(words, mode);
       if (p.err) return this.fail(p, words, false);
-      const c = p.out.join(' '), S = this.lab;
+      const c = p.out.join(' '), S = this.lab; this.said = c;
       if (this.mode === 'user' && this.os !== 'cx' && !/^(enable|exit|ping|traceroute|show (ip|version|vlan|interfaces))/.test(c)) return { err: 1, out: '% 權限不足，請先輸入 enable' };
       if (c === 'enable') { this.mode = 'exec'; return { out: '' }; }
       if (c === 'disable' || c === 'exit') { this.mode = 'user'; return { out: '' }; }
       if (c === 'end' || c.startsWith('terminal')) return { out: '' };
       if (c === 'configure terminal') { this.mode = 'config'; this.sect = ''; return { out: this.os !== 'cx' ? 'Enter configuration commands, one per line.  End with CNTL/Z.' : '' }; }
       if (c.startsWith('clear ip nat')) { this.xlate = []; return { out: '' }; }
-      if (c === 'write memory' || c.startsWith('copy')) { this.saved = this.running(); return { out: 'Building configuration...\n[OK]' }; }
+      if (c.startsWith('clear mac')) { S.heard.delete(this.name); return { out: '' }; }
+      if (c.startsWith('write') || c.startsWith('copy')) { this.saved = this.running(); return { out: 'Building configuration...\n[OK]' }; }
       if (c.startsWith('ping')) return this.ping(p.args[0], p.args[1]);
       if (c.startsWith('traceroute')) return this.trace(p.args[0]);
       return { out: S.show(this, c, p.args) };
     }
+    /* 設備上的 ping，把結果轉成該廠牌的輸出格式 */
     ping(dst, src) {
       let from; if (src) { const i = this.l3().find(x => x.name === src); if (!i) return { err: 1, out: '% Invalid source interface（介面沒有 IP 或沒有啟用）' }; from = i.ip; }
       const r = this.lab.ping(this.name, dst, from);
@@ -346,30 +378,36 @@ window.NL = window.NL || {};
         : `Type escape sequence to abort.\nSending 5, 100-byte ICMP Echos to ${dst}, timeout is 2 seconds:\n${r.ok ? '!!!!!' : r.code || '.....'}\nSuccess rate is ${r.ok ? '100 percent (5/5), round-trip min/avg/max = 1/1/2 ms' : '0 percent (0/5)'}`;
       return { out: t + (r.ok ? '' : `\n（分析：${r.why}）`), path: r.path, ok: r.ok, net: true };
     }
+    /* traceroute／tracert */
     trace(dst) {
       const r = this.lab.ping(this.name, dst), hops = r.hops || [];
       return { out: [`Tracing the route to ${dst}`, ...hops.map((h, i) => `  ${i + 1}  ${h}  1 msec 1 msec 2 msec`), ...(r.ok ? [] : [`  ${hops.length + 1}  *  *  *`, `（分析：${r.why}）`])].join('\n'), path: r.path, ok: r.ok, net: true };
     }
+    /* 電腦的命令提示字元 */
     pc(w) {
       const c = w[0].toLowerCase(), [a, l] = this.ip.split('/');
       if (c === 'ipconfig') return { out: `IPv4 位址 . . . . . . . : ${a}\n子網路遮罩 . . . . . . : ${lenMask(+l)}\n預設閘道 . . . . . . . : ${this.gw}` };
+      if (c === 'arp') return { out: this.arp.size ? '網際網路網址          實體位址\n' + [...this.arp].map(([n, m]) => n2ip(n).padEnd(22) + macText(m, 'pc')).join('\n') : '找不到 ARP 項目。（先 ping 一次，電腦才會去問對方的 MAC）' };
       if ((c === 'ping' || c === 'tracert') && w.length === 2) {
         if (ip2n(w[1]) === null) return { err: 1, out: `Ping 要求找不到主機 ${w[1].slice(0, 60)}。請輸入 IP 位址。` };
         if (c === 'tracert') return this.trace(w[1]);
         const r = this.lab.ping(this.name, w[1]);
         return { out: `Ping ${w[1]} (使用 32 位元組的資料):\n` + (r.ok ? Array(4).fill(`回覆自 ${w[1]}: 位元組=32 時間<1ms TTL=64`).join('\n') : Array(4).fill('要求等候逾時。').join('\n') + `\n（分析：${r.why}）`), path: r.path, ok: r.ok, net: true };
       }
-      return { err: 1, out: `'${w[0].slice(0, 40)}' 不是可用的指令。可用：ping <IP>、tracert <IP>、ipconfig` };
+      return { err: 1, out: `'${w[0].slice(0, 40)}' 不是可用的指令。可用：ping <IP>、tracert <IP>、ipconfig、arp -a` };
     }
 
     /* ---------- 由設定推算介面 ---------- */
+    /* 這個介面是不是二層（交換）埠 */
     l2(name) {
       const s = 'interface ' + name;
       if (this.kind === 'rt') return false;
       if (/^(Port-channel|lag)/.test(name)) return true;
       return this.os === 'cx' ? this.has(s, 'no routing') || this.val(s, 'lag') !== null : !this.has(s, 'no switchport');
     }
+    /* 所屬的聚合介面名稱，沒有則為 null */
     bundle(name) { const v = this.val('interface ' + name, this.os === 'cx' ? 'lag' : 'channel-group'); return v ? (this.os === 'cx' ? 'lag' : 'Port-channel') + v.split(' ')[0] : null; }
+    /* shut 有沒有被關閉；portUp 線有接、兩端都開啟 */
     shut(name) { return this.has('interface ' + name, 'shutdown') || (name.includes('.') && this.shut(name.split('.')[0])); }
     portUp(name) { if (this.shut(name)) return false; const l = this.lab.peer(this.name, name); if (!l) return false; return this.lab.dev[l.d].kind === 'pc' || !this.lab.dev[l.d].shut(l.p); }
     /* 回傳交換器埠的 VLAN 行為 */
@@ -382,7 +420,9 @@ window.NL = window.NL || {};
       if (this.has(s, 'switchport mode trunk')) { const al = this.val(s, 'switchport trunk allowed vlan'); return { trunk: true, native: +(this.val(s, 'switchport trunk native vlan') || 1), allowed: al === null ? null : vlans(al) || new Set() }; }
       return { trunk: false, vlan: +(this.val(s, 'switchport access vlan') || 1) };
     }
+    /* 這個埠是否載送 VLAN v */
     carries(name, v) { const p = this.sw(name); return p.trunk ? !p.allowed || p.allowed.has(v) : p.vlan === v; }
+    /* 有 IP 的介面清單；all 為 true 時包含沒有啟用的 */
     l3(all) {
       if (this.kind === 'pc') { const [a, l] = this.ip.split('/'); return [{ name: 'eth0', ip: ip2n(a), len: +l, dev: this }]; }
       const out = [];
@@ -398,7 +438,9 @@ window.NL = window.NL || {};
       }
       return out;
     }
+    /* 是否會轉送不同網段的封包 */
     routing() { return this.kind === 'rt' || this.os === 'cx' || this.has('', 'ip routing'); }
+    /* 整理 OSPF 設定：Router ID 與參與的介面；沒有啟用則為 null */
     ospf() {
       const proc = [...this.cfg.keys()].find(k => k.startsWith('router ospf ')); if (!proc || !this.routing()) return null;
       const L = this.lines(proc), l3 = this.l3(), nets = L.map(x => x.match(/^network (\S+) (\S+) area (\d+)$/)).filter(Boolean);
@@ -413,6 +455,7 @@ window.NL = window.NL || {};
       }
       return { rid, ifs, def: L.includes('default-information originate') };
     }
+    /* 產生 show running-config 的內容 */
     running() {
       const o = [], cx = this.os === 'cx', ind = cx ? '    ' : ' ', show = k => (cx ? k.replace(/^(interface )(vlan|lag|loopback)(\d)/, '$1$2 $3') : k);
       const g = this.lines(''); if (!g.some(l => l.startsWith('hostname'))) o.push('hostname ' + this.host);
@@ -424,9 +467,11 @@ window.NL = window.NL || {};
   }
 
   /* ================= 實驗室網路 ================= */
+  /* 整個拓樸：設備加上接線。所有連線結果都從各設備的設定推算 */
   class Lab {
     constructor(def, state) {
       this.id = def.id; this.def = def; this.dev = {};
+      this.heard = new Map(); /* 交換器聽過誰說話：交換器名稱 → { 'VLAN MAC': 埠 } */
       this.wires = def.wires.map(w => { const [a, b] = w.split(' '), f = x => { const [d, p] = x.split(':'); return { d, p: p || 'eth0' }; }; return [f(a), f(b)]; });
       for (const [n, d] of Object.entries(def.devs)) this.dev[n] = new Device(n, d, this);
       for (const [n, d] of Object.entries(def.devs)) this.dev[n].boot(d.init);
@@ -444,7 +489,9 @@ window.NL = window.NL || {};
         d.cfg = m; d.host = /^[\w.-]{1,63}$/.test(s.h) ? s.h : n; d.flags.rsa = +s.r || 0; d.saved = s.s ? d.running() : null;
       }
     }
+    /* 線的另一端：{d 設備, p 介面} */
     peer(d, p) { for (const [a, b] of this.wires) { if (a.d === d && a.p === p) return b; if (b.d === d && b.p === p) return a; } return null; }
+    /* 聚合成員埠是否協商成功；沒有設定聚合時視為正常 */
     poUp(dev, port) {
       const po = dev.bundle(port), q = this.peer(dev.name, port); if (!po || !q) return true;
       const o = this.dev[q.d], m = (d, p) => { if (d.os === 'cx') { const l = d.bundle(p); return l ? d.val('interface ' + l, 'lacp mode') || 'on' : null; } const v = d.val('interface ' + p, 'channel-group'); return v ? v.split(' ')[2] : null; };
@@ -477,6 +524,7 @@ window.NL = window.NL || {};
       }
       return out.filter(e => !(e.dev === dev && e.i.name === name));
     }
+    /* OSPF 鄰居：條件（Area、網段、計時器、Router ID）都符合才成立 */
     ospfAdj(dev) {
       const o = dev.ospf(); if (!o) return [];
       const r = [];
@@ -488,6 +536,7 @@ window.NL = window.NL || {};
       }
       return r;
     }
+    /* 路由表：直連、靜態、OSPF、BGP 合併後，每個前綴留下最好的一條。結果依 ver 快取 */
     routes(dev) {
       if (dev._memo && dev._memo.v === this.ver) return dev._memo.r;
       const R = dev.l3().map(i => ({ t: 'C', net: net(i.ip, i.len), len: i.len, ad: 0, m: 0, ifc: i.name }));
@@ -501,6 +550,7 @@ window.NL = window.NL || {};
       dev._memo = { v: this.ver, r };
       return r;
     }
+    /* 用 Dijkstra 演算法算出到每台 OSPF 路由器的最短路徑 */
     ospfRoutes(dev, R) {
       const me = dev.ospf(); if (!me) return;
       const dist = new Map([[dev, { c: 0 }]]), todo = [dev], areas = new Set(me.ifs.map(i => i.area));
@@ -515,6 +565,7 @@ window.NL = window.NL || {};
       }
       for (const r of R) if (r.lo !== undefined && r.len === 32) r.net = r.lo;
     }
+    /* BGP 設定、鄰居狀態、學到的路由、寫入路由表 */
     bgp(dev) { const k = [...dev.cfg.keys()].find(x => x.startsWith('router bgp ')); return k && dev.routing() ? { as: +k.split(' ')[2], k, L: dev.lines(k) } : null; }
     bgpPeers(dev) {
       const b = this.bgp(dev); if (!b) return [];
@@ -532,6 +583,7 @@ window.NL = window.NL || {};
       return T;
     }
     bgpRoutes(dev, R) { const best = new Map(); for (const r of this.bgpTable(dev)) { const k = r.net + '/' + r.len, b = best.get(k); if (!b || r.path.length < b.path.length) best.set(k, r); } for (const r of best.values()) if (r.nh) R.push({ t: 'B', net: r.net, len: r.len, ad: r.ib ? 200 : 20, m: 0, nh: r.nh }); }
+    /* 每個 HSRP 群組的狀態；優先權大者為 Active，相同時比 IP */
     hsrp(dev) {
       const out = [];
       for (const i of dev.l3()) for (const l of dev.lines('interface ' + i.name)) {
@@ -542,8 +594,10 @@ window.NL = window.NL || {};
       }
       return out;
     }
+    /* owns 這個 IP 是不是該設備的（含 HSRP 虛擬 IP）；lookup 最長前綴匹配 */
     owns(dev, n) { return dev.l3().some(i => i.ip === n) || dev.kind !== 'pc' && this.hsrp(dev).some(h => h.vip === n && h.st === 'Active'); }
     lookup(dev, n) { let b = null; for (const r of this.routes(dev)) if (net(n, r.len) === r.net && (!b || r.len > b.len)) b = r; return b; }
+    /* 介面上的 ACL 是否放行 */
     acl(dev, ifc, dir, src, dst, proto = 'icmp') {
       if (dev.kind === 'pc') return true;
       const g = dev.lines('interface ' + ifc).find(l => l.startsWith('ip access-group ') && l.endsWith(' ' + dir)); if (!g) return true;
@@ -552,7 +606,7 @@ window.NL = window.NL || {};
     /* 依 ACL 名稱或編號比對；ACL 不存在或沒有內容時回傳 null */
     match(dev, name, src, dst, proto = 'icmp') {
       const std = dev.lines('').filter(x => x.startsWith(`access-list ${name} `)).map(x => x.split(' '));
-      if (std.length) { const hit = std.find(w => w[3] === 'any' || inWild(src, ip2n(w[3]), ip2n(w[4]))); return !!hit && hit[2] === 'permit'; }
+      if (std.length) { const hit = std.find(w => w[3] === 'any' || w[3] === 'host' && src === ip2n(w[4]) || w[3] !== 'host' && inWild(src, ip2n(w[3]), ip2n(w[4]))); return !!hit && hit[2] === 'permit'; }
       const L = dev.cfg.get('ip access-list extended ' + name); if (!L || !L.some(x => !x.startsWith('remark'))) return null;
       for (const l of L) {
         const w = l.split(' '); if (w[0] === 'remark' || w[1] !== 'ip' && w[1] !== proto) continue;
@@ -561,7 +615,31 @@ window.NL = window.NL || {};
       }
       return false;
     }
+    /* ---------- MAC 與 ARP ---------- */
+    /* 每個介面固定的 MAC（由設備與介面名稱算出，重新整理後不會變） */
+    mac(dev, ifc) { let h = 7; for (const c of dev.name + '|' + ifc.split('.')[0]) h = (h * 31 + c.charCodeAt(0)) % 16777216; const x = h.toString(16).padStart(6, '0'); return `0050.56${x.slice(0, 2)}.${x.slice(2)}`; }
+    /* 封包從 dev 的介面 me 到達 hit 之後，兩端記下 ARP，途中的交換器記下來源 MAC */
+    learn(dev, me, hit, nh) {
+      if (!me) return;
+      const a = this.mac(dev, me.name), h = hit.dev.kind !== 'pc' && this.hsrp(hit.dev).find(x => x.vip === nh), b = h ? '0000.0c07.ac' + (+h.grp % 256).toString(16).padStart(2, '0') : this.mac(hit.dev, hit.i.name);
+      dev.arp.set(nh, b); hit.dev.arp.set(me.ip, a);
+      const vlan = this.vlanOf(hit.dev, hit.i.name, hit.path) ?? this.vlanOf(dev, me.name, [...hit.path].reverse());
+      hit.path.forEach((n, k) => {
+        const sw = this.dev[n]; if (sw.kind !== 'sw') return;
+        const T = this.heard.get(n) || {}; this.heard.set(n, T);
+        const see = (m, near) => { const p = near && sw.ports.find(x => { const q = this.peer(n, x); return q && q.d === near && sw.portUp(x); }); if (p) T[(vlan ?? 1) + ' ' + m] = sw.bundle(p) || p; };
+        see(a, hit.path[k - 1]); see(b, hit.path[k + 1]);
+      });
+    }
+    /* 端點所屬的 VLAN：SVI 看編號、子介面看標籤，其他看它接的交換器埠 */
+    vlanOf(dev, ifc, path) {
+      const v = ifc.match(/^[Vv]lan(\d+)$/); if (v) return +v[1];
+      if (ifc.includes('.')) return +dev.val('interface ' + ifc, 'encapsulation dot1Q');
+      const port = dev.kind === 'pc' ? 'eth0' : ifc, q = this.peer(dev.name, port), s = q && this.dev[q.d];
+      return s && s.kind === 'sw' && s.l2(q.p) && path.includes(q.d) ? (x => (x.trunk ? x.native : x.vlan))(s.sw(q.p)) : undefined;
+    }
     /* ---------- NAT ---------- */
+    /* side 介面標示的 inside／outside；statics 靜態 NAT 對應 */
     side(dev, ifc) { return dev.kind === 'pc' ? null : dev.val('interface ' + ifc, 'ip nat'); }
     statics(dev) { return dev.kind === 'pc' ? [] : dev.lines('').map(l => l.match(/^ip nat inside source static (\S+) (\S+)$/)).filter(Boolean).map(m => ({ local: ip2n(m[1]), global: ip2n(m[2]) })); }
     /* inside → outside：先路由再轉換；回傳新的來源位址 */
@@ -593,11 +671,13 @@ window.NL = window.NL || {};
         if (ttl && !this.acl(dev, ifc, 'out', src, dst)) return { ok: false, why: `被 ${dev.name} 在 ${ifc} 出方向的 ACL 擋下`, path, hops, code: 'U.U.U' };
         const hit = this.seg(dev, ifc).find(e => this.owns(e.dev, nh) && (e.i.ip === nh || this.hsrp(e.dev).some(h => h.ifc === e.i.name && h.vip === nh)) || this.side(e.dev, e.i.name) === 'outside' && this.statics(e.dev).some(x => x.global === nh));
         if (!hit) return { ok: false, why: `${dev.name} 在 ${ifc} 找不到 ${n2ip(nh)}（ARP 沒有回應，請檢查對端介面、VLAN 與 trunk）`, path, hops };
+        this.learn(dev, dev.l3().find(i => i.name === ifc), hit, nh);
         path.push(...hit.path.slice(1)); dev = hit.dev; from = hit.i.name; hops.push(n2ip(hit.i.ip));
         if (!this.acl(dev, hit.i.name, 'in', src, dst)) return { ok: false, why: `被 ${dev.name} 在 ${hit.i.name} 進方向的 ACL 擋下`, path, hops, code: 'U.U.U' };
       }
       return { ok: false, why: '封包繞圈超過 TTL（路由迴圈）', path, hops };
     }
+    /* 完整的 ping：去程與回程都要成功。失敗時 why 說明原因 */
     ping(from, dst, src) {
       this.ver = (this.ver || 0) + 1;
       const d = this.dev[from], n = ip2n(dst);
@@ -622,6 +702,20 @@ window.NL = window.NL || {};
         return cx ? T(['Interface', 'IP Address', 'link/admin'], rows, [12, 20, 12]) : T(['Interface', 'IP-Address', 'OK? Method', 'Status', 'Protocol'], rows, [23, 16, 12, 23, 8]);
       }
       if (c === 'show interfaces status' || c === 'show interface brief') return T(['Port', 'Status', 'Mode', 'Vlan'], d.ports.map(p => { const L = d.l2(p), s = L && d.sw(p); return [shortIf(p), d.shut(p) ? 'disabled' : d.portUp(p) ? 'connected' : 'notconnect', !L ? 'routed' : s.trunk ? 'trunk' : 'access', !L ? '--' : s.trunk ? 'trunk' : s.vlan]; }), [10, 13, 9, 8]);
+      if (/^show interfaces? /.test(c) && args.length) {
+        const n = args[0], i = d.l3(true).find(x => x.name === n); if (!d.cfg.has('interface ' + n)) return '% 沒有這個介面';
+        const sh = d.shut(n), up = i ? i.up : /^(Gigabit|1\/)/.test(n) ? d.portUp(n) : !sh;
+        return `${n} is ${sh ? 'administratively down' : up ? 'up' : 'down'}, line protocol is ${up ? 'up' : 'down'}\n  Hardware address is ${this.mac(d, n)}${i ? `\n  Internet address is ${n2ip(i.ip)}/${i.len}` : ''}\n  0 input errors, 0 CRC, 0 output errors${sh ? '\n（介面被關閉，用 no shutdown 開啟）' : up ? '' : '\n（沒有連線：檢查線路，以及對面的介面有沒有開啟）'}`;
+      }
+      if (c === 'show ip arp' || c === 'show arp') {
+        const own = d.l3().map(i => [n2ip(i.ip), '-', macText(this.mac(d, i.name), d.os), i.name]), got = [...d.arp].map(([n, m]) => [n2ip(n), '0', macText(m, d.os), (d.l3().find(i => net(i.ip, i.len) === net(n, i.len)) || { name: '' }).name]).filter(r => r[3]);
+        return own.length ? T(['Address', 'Age', 'Hardware Addr', 'Interface'], [...own, ...got], [17, 6, 19, 22]) + (got.length ? '' : '\n（還沒有學到別人。先 ping 一次再看）') : '（沒有啟用中的 IP 介面）';
+      }
+      if (/^show mac/.test(c)) {
+        if (d.kind !== 'sw') return '% 這台是路由器，沒有 MAC 位址表。看鄰居請用 show ip arp';
+        const rows = Object.entries(this.heard.get(d.name) || {}).map(([k, p]) => [k.split(' ')[0], macText(k.split(' ')[1], d.os), 'DYNAMIC', shortIf(p)]).sort((a, b) => a[0] - b[0]);
+        return rows.length ? T(['Vlan', 'Mac Address', 'Type', 'Ports'], rows, [7, 19, 10, 12]) : '（表是空的。交換器要看到流量才會學習，先從電腦 ping 一次）';
+      }
       if (c === 'show vlan brief' || c === 'show vlan') {
         const vs = [...d.cfg.keys()].filter(k => k.startsWith('vlan ')).map(k => +k.slice(5)).sort((a, b) => a - b);
         if (!vs.length) return '% 這台沒有 VLAN 資料庫';

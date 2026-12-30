@@ -1,12 +1,17 @@
 'use strict';
-/* 實驗室題目：拓樸、初始設定、檢查條件、提示與參考解答 */
+/* 實驗室題目。每個實驗的欄位：
+     id 代號、t 名稱、lv 難度、min 分鐘、os 系統、lesson 對應課程、goal 目標
+     devs 設備（kind：rt 路由器、sw 交換器、pc 電腦；ports 介面；init 初始設定）；aps 無線 AP
+     wires 接線「設備:介面 設備:介面」；pos 3D 圖上的 [種類, x, z]
+     tasks 任務 [說明, 檢查函式 (網路) => 是否完成, 提示]
+     sol 參考解答，每台設備一段指令。測試會照著輸入，全部任務都要過關 */
 window.NL = window.NL || {};
 {
   const G = 'GigabitEthernet', pc = (ip, gw) => ({ kind: 'pc', ip, gw }), I = p => 'interface ' + p;
   const ports = (a, b) => Array.from({ length: b - a + 1 }, (_, i) => G + '0/' + (a + i)), cxp = n => Array.from({ length: n }, (_, i) => '1/1/' + (i + 1));
   NL.labs = [
     {
-      id: 'basic', t: '第一次設定路由器', lv: '入門', min: 10, os: 'Cisco IOS', lesson: 'route',
+      id: 'basic', t: '第一次設定路由器', lv: '入門', min: 10, os: 'Cisco IOS', lesson: 'cli',
       goal: '新路由器剛拆封。設定名稱、密碼與介面 IP，讓 PC1 可以 ping 到閘道。',
       devs: { R1: { kind: 'rt', ports: ports(0, 1) }, PC1: pc('10.1.10.5/24', '10.1.10.1') },
       wires: [`R1:${G}0/0 PC1`], pos: { PC1: ['pc', -3.4, 0], R1: ['router', 3.4, 0] },
@@ -48,7 +53,7 @@ window.NL = window.NL || {};
       sol: { R1: 'enable\nconf t\nip route 10.2.2.0 255.255.255.0 10.0.12.2\nend', R2: 'enable\nconf t\nip route 10.1.1.0 255.255.255.0 10.0.12.1\nend' }
     },
     {
-      id: 'ssh', t: '設備加固：只允許 SSH', lv: '入門', min: 10, os: 'Cisco IOS', lesson: 'sec',
+      id: 'ssh', t: '設備加固：只允許 SSH', lv: '入門', min: 10, os: 'Cisco IOS', lesson: 'mgmt',
       goal: 'Telnet 會用明碼傳密碼。關掉它，改用 SSHv2 與本機帳號。',
       devs: { SW1: { kind: 'sw', ports: ports(1, 1) }, PC1: pc('10.1.1.10/24', '10.1.1.1') },
       wires: [`SW1:${G}0/1 PC1`], pos: { PC1: ['pc', -3.4, 0], SW1: ['switch', 3.4, 0] },

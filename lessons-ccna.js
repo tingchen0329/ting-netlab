@@ -101,7 +101,7 @@
       ['集中驗證：問 TACACS+', '工程師用 SSH 登入，交換器把帳號送去 <b>TACACS+</b> 問。它能逐條指令授權，也會記錄誰做了什麼。', { hi: ['t'] }, [F('e>s', 'SSH 登入', 'o'), F('s>t', '這個人可以嗎？', 'b'), F('t>s', '可以，權限 15', 'g')]],
       ['備用鑰匙：本機帳號', '方法清單寫 <code>group tacacs+ local</code>。伺服器<b>沒有回應</b>時，才會改用本機帳號。', { off: ['t'], links: { 's-t': 'down' }, tags: { s: '改用 local' } }, [F('e>s', '本機帳號', 'y')]],
       ['「拒絕」不等於「沒回應」', '伺服器說「密碼錯」時，流程就<b>到此為止</b>，不會再試本機帳號。這是考試與現場都常混淆的地方。', { off: [], links: { 's-t': 'up' }, tags: { s: '拒絕，結束' } }, [F('s>t', '驗證', 'b'), F('t>s', '密碼錯誤', 'r'), F('s>e', '登入失敗', 'r')]],
-      ['檔案傳輸：別再用 TFTP', 'TFTP 與 FTP 是<b>明碼</b>，設定檔裡的帳號和金鑰會被看光。改用走 SSH 的 <b>SCP</b> 或 <b>SFTP</b>。', { hi: ['f'], tags: { s: '' } }, [F('s>f', 'TFTP：看得到內容', 'r', { drop: true }), F('s>f', 'SCP：加密', 'g', { L: ['ETH', 'IP', 'ESP', 'DATA'] })]],
+      ['檔案傳輸：別再用 TFTP', 'TFTP 與 FTP 是<b>明碼</b>，設定檔裡的帳號和金鑰會被看光。改用走 SSH 的 <b>SCP</b> 或 <b>SFTP</b>。', { hi: ['f'], tags: { s: '' } }, [F('s>f', 'TFTP：看得到內容', 'r', { drop: true }), F('s>f', 'SCP：加密', 'g', { L: ['ETH', 'IP', 'SSH', 'DATA'] })]],
       ['傳完要核對', '映像檔傳完先比對官方公布的 <b>SHA-512</b>，再安裝。設定檔傳出去前，想一想裡面有沒有金鑰，存放的地方誰看得到。', { hi: ['s'], tags: { s: 'SHA-512 相符' } }, [F('f>s', '映像檔', 'b'), F('s>s', '計算雜湊', 'g')]]
     ],
     keys: ['<b>TACACS+</b>：TCP 49，整包加密，驗證與授權分開，適合管設備。<b>RADIUS</b>：UDP 1812／1813，適合使用者上網。', '一輸入 <code>aaa new-model</code> 就立即生效。<b>先建好本機帳號</b>，並保留一個已登入的視窗，再測試。', 'IOS XE 當 SCP 伺服器：<code>ip scp server enable</code>，登入者需要權限 15。', '較新的 OpenSSH 用戶端，<code>scp</code> 預設改走 SFTP。連舊設備失敗時加上 <code>-O</code>。', 'Cisco 已提供 <b>TACACS+ over TLS 1.3</b>，傳統 TACACS+ 的混淆方式強度不足，管理網段仍要隔離。', '本機密碼用 <code>secret</code>，不要用 <code>password</code>。'],

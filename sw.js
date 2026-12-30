@@ -1,7 +1,7 @@
 'use strict';
 /* 自動產生，請勿手動修改。修改網站後執行：node tools/build-sw.mjs */
-const CACHE = 'netlab-cc02c2b943e4';
-const FILES = ["app.js","catalog.js","icon-180.png","icon-192.png","icon-512.png","icon-mask-512.png","icon.svg","index.html","inter.woff2","labs.js","lessons-adv.js","lessons-ccna.js","lessons-core.js","lessons-field.js","lessons-wifi.js","lessons-wired.js","manifest.webmanifest","music.js","outfit.woff2","pwa.js","questions.js","reference.js","scene.js","sim.js","store.js","style.css","three.min.js"];
+const CACHE = 'netlab-98d57307c07e';
+const FILES = ["app.js","catalog.js","explain.js","guide.js","icon-180.png","icon-192.png","icon-512.png","icon-mask-512.png","icon.svg","index.html","inter.woff2","labs.js","lessons-adv.js","lessons-ccna.js","lessons-core.js","lessons-field.js","lessons-start.js","lessons-wifi.js","lessons-wired.js","manifest.webmanifest","music.js","outfit.woff2","pwa.js","questions.js","reference.js","scene.js","sim.js","store.js","style.css","three.min.js"];
 const base = new URL('./', location);
 
 addEventListener('install', e => {

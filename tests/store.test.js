@@ -2,7 +2,7 @@
 global.window = globalThis;
 const store = {}; globalThis.localStorage = { getItem: k => store[k] ?? null, setItem: (k, v) => { store[k] = v; }, removeItem: k => { delete store[k]; } };
 const assert = require('node:assert/strict'), A = require('path').join(__dirname, '..', '/');
-for (const f of ['lessons-core', 'lessons-adv', 'lessons-wired', 'lessons-wifi', 'lessons-field', 'lessons-ccna', 'questions', 'sim', 'labs', 'store']) require(A + f + '.js');
+for (const f of ['lessons-core', 'lessons-start', 'lessons-adv', 'lessons-wired', 'lessons-wifi', 'lessons-field', 'lessons-ccna', 'questions', 'sim', 'labs', 'store']) require(A + f + '.js');
 const S = NL.store;
 S.done('done', 'osi'); S.done('labs', 'basic'); S.answer('base-1', false);
 S.s.hist.push({ e: 'encor', s: 80, n: 20, t: Date.now() - 5 }, { e: 'encor', s: 60, n: 20, t: Date.now() - 9 }); S.save();
@@ -16,4 +16,6 @@ S.restore('{"app":"netlab","data":{"done":{"__proto__":1,"<img>":5},"hist":[{"e"
 assert.ok(!('<img>' in S.s.done) && !S.s.wrong.zz && S.s.hist.every(h => typeof h.s === 'number') && ({}).polluted === undefined);
 assert.equal(S.s.pref.music, true, '背景音樂預設開啟');
 S.s.pref.music = false; S.save(); S.restore(b); S.reset(); assert.equal(S.s.pref.music, false, '還原或清除進度不可改變音樂開關');
+assert.equal(S.s.pref.tips, true, '白話說明預設開啟'); assert.equal(S.s.pref.hop, false, '逐站停預設關閉');
+S.s.pref.tips = false; S.s.pref.hop = true; S.save(); S.reset(); assert.ok(!S.s.pref.tips && S.s.pref.hop, '清除進度要保留操作偏好');
 console.log('store 測試通過');
