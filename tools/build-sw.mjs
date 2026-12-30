@@ -5,7 +5,7 @@ import { createHash } from 'node:crypto';
 import { readdirSync, readFileSync, writeFileSync } from 'node:fs';
 
 const root = new URL('../', import.meta.url);
-const files = readdirSync(root).filter(f => /\.(html|css|js|woff2|png|svg|webmanifest)$/.test(f) && f !== 'sw.js').sort();
+const files = readdirSync(root).filter(f => /\.(html|css|js|woff2|png|svg|mp3|webmanifest)$/.test(f) && f !== 'sw.js').sort();
 const hash = createHash('sha256');
 for (const f of files) hash.update(f).update(readFileSync(new URL(f, root)));
 const out = `'use strict';
@@ -28,8 +28,16 @@ addEventListener('fetch', e => {
   if (e.request.method !== 'GET' || u.origin !== base.origin || !u.pathname.startsWith(base.pathname)) return;
   const name = u.pathname.slice(base.pathname.length) || 'index.html';
   if (!FILES.includes(name)) return;
-  e.respondWith(caches.open(CACHE).then(c => c.match(new URL(name, base))).then(r => r || fetch(e.request)));
+  e.respondWith(caches.open(CACHE).then(c => c.match(new URL(name, base))).then(r => (r ? slice(e.request, r) : fetch(e.request))));
 });
+/* 播放音樂時，瀏覽器會分段要求檔案（Range）。Safari 只接受 206 分段回應，所以從快取切出要求的範圍 */
+async function slice(q, r) {
+  const m = /^bytes=(\\d+)-(\\d*)$/.exec(q.headers.get('range') || '');
+  if (!m) return r;
+  const b = await r.blob(), from = +m[1], to = Math.min(m[2] ? +m[2] : Infinity, b.size - 1);
+  if (from > to) return new Response(null, { status: 416, headers: { 'content-range': 'bytes */' + b.size } });
+  return new Response(b.slice(from, to + 1), { status: 206, headers: { 'content-type': r.headers.get('content-type'), 'accept-ranges': 'bytes', 'content-length': to - from + 1, 'content-range': 'bytes ' + from + '-' + to + '/' + b.size } });
+}
 `;
 const target = new URL('sw.js', root);
 if (process.argv.includes('--check')) {

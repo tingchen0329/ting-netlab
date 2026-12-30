@@ -1,7 +1,7 @@
 /* 瀏覽器回歸測試：用本機 Chrome／Edge 的 DevTools 協定實際操作網站，不需要安裝任何套件。
    用法：node tests/ui.mjs [分組]
    分組：lessons（每課每一步）、labs（每個實驗照解答輸入）、exams（每種模擬考）、misc（其他頁面、離線、惡意輸入）、
-         music（背景音樂的播放、關閉、記住設定與音質）、stress（快速切換頁面、連點、亂打指令、改變視窗大小）
+         music（背景音樂的播放、關閉、記住設定與離線播放）、stress（快速切換頁面、連點、亂打指令、改變視窗大小）
    不指定分組時，各組同時執行。找不到瀏覽器時，用環境變數 CHROME 指定路徑。 */
 import { spawn } from 'node:child_process';
 import { createServer } from 'node:http';
@@ -13,7 +13,7 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 const root = fileURLToPath(new URL('../', import.meta.url)), only = process.argv[2], shots = process.env.SHOTS || '';
 const CHROME = [process.env.CHROME, 'C:/Program Files/Google/Chrome/Application/chrome.exe', 'C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe', '/opt/pw-browsers/chromium', '/usr/bin/google-chrome', '/usr/bin/chromium', '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome'].find(p => p && existsSync(p));
 if (!CHROME) { console.error('找不到 Chrome 或 Edge，請設定環境變數 CHROME'); process.exit(1); }
-const TYPE = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.svg': 'image/svg+xml', '.png': 'image/png', '.woff2': 'font/woff2', '.webmanifest': 'application/manifest+json' };
+const TYPE = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.svg': 'image/svg+xml', '.png': 'image/png', '.woff2': 'font/woff2', '.mp3': 'audio/mpeg', '.webmanifest': 'application/manifest+json' };
 const wait = ms => new Promise(r => setTimeout(r, ms));
 
 function serve() {
@@ -218,17 +218,15 @@ const GROUPS = {
     await click('#bgm'); await is('on', '按鈕重新開啟');
     for (let i = 0; i < 7; i++) await click('#bgm');
     await wait(600); await is('off', '連點後的狀態正確');
-    /* 每一段：不可破音或無聲，回音要在結尾前消失，否則接縫會有雜音 */
-    const parts = await b.run(async () => {
-      const out = [];
-      for (let k = 0; k < NL.music.parts; k++) {
-        const d = (await NL.music.render(k)).getChannelData(0), rms = a => Math.sqrt(a.reduce((x, v) => x + v * v, 0) / a.length);
-        out.push({ peak: d.reduce((x, v) => Math.max(x, Math.abs(v)), 0), rms: rms(d), end: rms(d.subarray(-3200)) });
-      }
-      return out;
-    });
-    parts.forEach((x, k) => { if (!(x.peak < 1 && x.peak > 0.2 && x.rms > 0.03 && x.end < 0.001)) bad.push(`音樂第 ${k + 1} 段音量異常 ${JSON.stringify(x)}`); });
-    return parts.length + ' 段音樂';
+    /* 離線時從快取播放；跳到結尾前，確認分段讀取與循環播放正常 */
+    await b.until(() => /已就緒/.test(document.querySelector('#pwas')?.textContent || ''), '離線內容就緒', 30000);
+    await b.send('Network.emulateNetworkConditions', { offline: true, latency: 0, downloadThroughput: -1, uploadThroughput: -1 });
+    await b.blank(); await b.go(base); await click('#bgm'); await b.until(() => !NL.music.audio.paused && NL.music.audio.currentTime > 0, '離線播放');
+    await b.run(() => { const a = NL.music.audio; a.currentTime = a.duration - 1; });
+    await b.until(() => { const a = NL.music.audio; return !a.paused && a.currentTime > 0.2 && a.currentTime < 5; }, '音樂循環播放');
+    const [status, size, secs] = await b.run(async () => { const r = await fetch('music.mp3', { headers: { range: 'bytes=100-199' } }); return [r.status, (await r.blob()).size, NL.music.audio.duration]; });
+    if (status !== 206 || size !== 100) bad.push(`音樂分段讀取異常 ${status} ${size}`);
+    return `曲長 ${Math.round(secs)} 秒`;
   },
   /* 不穩定的 bug 多半來自時機：場景還沒載入就換頁、連點、輸入到一半離開 */
   async stress(b, base, bad, size) {

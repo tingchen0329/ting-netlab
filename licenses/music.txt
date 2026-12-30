@@ -1,0 +1,10 @@
+music.mp3
+
+曲名 Title: Uplifting Acoustic Guitar And Piano
+作者 Artist: Music for Creators
+來源 Source: https://freemusicarchive.org/music/fretbound/acoustic-background-music/uplifting-acoustic-guitar-and-piano/
+授權 License: Creative Commons Attribution 4.0 International (CC BY 4.0)
+             https://creativecommons.org/licenses/by/4.0/
+修改 Changes: 調整音量並重新壓縮，以縮小檔案。Loudness adjusted and re-encoded to reduce file size.
+
+依授權規定提供，作者未為本站背書。Provided "as is"; no endorsement by the artist is implied.

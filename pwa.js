@@ -34,9 +34,10 @@
     addEventListener('beforeinstallprompt', e => { e.preventDefault(); prompt = e; render(); });
     addEventListener('appinstalled', () => { prompt = null; render(); });
     navigator.serviceWorker.addEventListener('controllerchange', () => { if (asked) location.reload(); });
+    /* 已有啟用中的離線版本就是就緒；第一次下載到一半重新整理時，只看狀態事件會漏掉 */
+    navigator.serviceWorker.ready.then(() => set('ready'));
     navigator.serviceWorker.register('sw.js').then(r => {
       const watch = w => { if (!w) return; const f = () => { if (w.state === 'installed' && navigator.serviceWorker.controller) offer(w); if (w.state === 'activated') set('ready'); if (w.state === 'redundant' && state === 'load') set('fail'); }; w.addEventListener('statechange', f); f(); };
-      if (r.active) set('ready');
       watch(r.installing); watch(r.waiting);
       r.addEventListener('updatefound', () => watch(r.installing));
       /* 長時間開著的分頁，回到前景時檢查新版本 */
